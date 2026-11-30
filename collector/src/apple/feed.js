@@ -45,7 +45,7 @@ function developerFrom(entry) {
   const match = /\/id(\d+)/.exec(url ?? '');
   // Some developers have no page link; fall back to a name-based key.
   const appleDeveloperId = match ? match[1] : `name:${name}`;
-  return { appleDeveloperId, name, url };
+  return { appleDeveloperId, storeDeveloperId: appleDeveloperId, name, url };
 }
 
 function normalizeEntry(entry, index) {
@@ -59,9 +59,11 @@ function normalizeEntry(entry, index) {
   const category = entry.category?.attributes ?? {};
   const amount = price.amount !== undefined ? Number(price.amount) : null;
 
+  const appleAppId = idAttrs['im:id'] ?? null;
   return {
     rank: index + 1,
-    appleAppId: idAttrs['im:id'] ?? null,
+    storeAppId: appleAppId,
+    appleAppId,
     bundleId: idAttrs['im:bundleId'] ?? null,
     name: label(entry['im:name']),
     title: label(entry.title),

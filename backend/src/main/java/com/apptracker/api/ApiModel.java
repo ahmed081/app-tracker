@@ -14,6 +14,7 @@ public final class ApiModel {
     /**
      * @param asOf    time of the latest processed reading shown by the API
      * @param delayed true when no valid reading arrived for more than 2 intervals
+     * @param store   "apple" or "play" (Milestone 11)
      */
     public record Chart(
             String key,
@@ -27,17 +28,26 @@ public final class ApiModel {
             Instant asOf,
             Instant lastValidReadingAt,
             Instant lastAttemptAt,
-            boolean delayed) {
+            boolean delayed,
+            String store) {
     }
 
-    /** Identity and display fields of an app, in the chart's country. */
+    /**
+     * Identity and display fields of an app, in the chart's country.
+     *
+     * @param appleAppId the Apple App ID (null for a Google Play app)
+     * @param store      "apple" or "play" (Milestone 11)
+     * @param storeAppId the app's id in its store: Apple App ID or Play package name
+     */
     public record AppCard(
             String appleAppId,
             String name,
             String developer,
             String iconUrl,
             BigDecimal rating,
-            Integer ratingCount) {
+            Integer ratingCount,
+            String store,
+            String storeAppId) {
     }
 
     public record Point(Instant t, int rank) {
@@ -176,7 +186,9 @@ public final class ApiModel {
             BigDecimal rating,
             Integer ratingCount,
             String detailsStatus,
-            Instant detailsCheckedAt) {
+            Instant detailsCheckedAt,
+            // Google Play only: lower bound of the installs range ("1,000,000+"); null for Apple.
+            Long installsMin) {
     }
 
     public record AppResponse(
@@ -188,10 +200,13 @@ public final class ApiModel {
             Instant firstSeenAt,
             Instant lastSeenAt,
             List<CountryListing> listings,
-            List<ChartPerformance> charts) {
+            List<ChartPerformance> charts,
+            String store,
+            String storeAppId) {
     }
 
-    public record HistoryResponse(String appleAppId, String chart, String range, int stepMinutes, List<Point> points) {
+    public record HistoryResponse(String appleAppId, String chart, String range, int stepMinutes, List<Point> points,
+                                  String store, String storeAppId) {
     }
 
     public record ListingVersion(String country, String name, String title, BigDecimal price, String currency,
@@ -202,7 +217,8 @@ public final class ApiModel {
                                  String releaseNotes, Long sizeBytes, Instant firstSeenAt, Instant lastSeenAt) {
     }
 
-    public record VersionsResponse(String appleAppId, List<ListingVersion> listings, List<DetailsVersion> details) {
+    public record VersionsResponse(String appleAppId, List<ListingVersion> listings, List<DetailsVersion> details,
+                                   String store, String storeAppId) {
     }
 
     public record RatingPoint(String country, String day, BigDecimal rating, Integer ratingCount) {

@@ -57,10 +57,27 @@ Other commands:
 
 ```bash
 npm run collect                    # one collection pass now
+npm run collect -- --store play    # one pass, Google Play charts only (or --store apple)
+node src/cli.js play:check ph GAME_CASINO TOP_FREE   # canary: fetch one Play chart, print it, write nothing
 npm run sync-charts                # apply configuration changes now
 npm run ingest                     # (re)process unprocessed raw readings
 node src/cli.js import feed.json ph:7006:TOP_FREE 2026-10-19T10:00:00Z   # import a saved response
 ```
+
+## Google Play (milestone 11)
+
+Google Play charts are collected next to Apple's, after `db/play.sql` has been run once (`node src/cli.js db:play`, as the owner).
+
+- **Source:** the open-source library [`google-play-scraper`](https://github.com/facundoolano/google-play-scraper), pinned to an exact version in `package.json` (and in `PLAY_SCRAPER_VERSION` in `src/play/client.js`, which a test compares). It is **unofficial**: it reads Google Play's public pages, so Google can change or block them at any time. Every failure (an exception, an empty chart, a changed shape) ends as a FAILED reading, never as a crash, and never delays Apple, whose charts are collected first.
+- **Categories** are seeded with ids from 900000 up (`ph/900006/top-free` is Play's Casino chart), switched off. **Countries** have their own Play switch in `store_country`; Apple keeps `country.enabled`.
+- **Politeness:** one request every 2 s plus up to 1 s of jitter (`PLAY_MIN_INTERVAL_MS`, `PLAY_JITTER_MAX_MS`); a failed chart retries after 15 minutes (`PLAY_RETRY_AFTER_MINUTES`); after 3 failed slots in a row it waits one full interval (`PLAY_BACKOFF_AFTER_FAILED_SLOTS`). Requests carry `USER_AGENT`.
+- **App details** (release date, version, installs, ratings): Play has no lookup API, so after VALID readings the collector fetches `app()` for apps with no details yet, or none for 24 h (top 25) or 7 days (the rest): at most 10 per pass and 100 per hour (`PLAY_DETAILS_PER_PASS`, `PLAY_DETAILS_PER_HOUR`). They are stored as received in `raw_play_details`; the backend turns them into app details.
+- **Identity:** an app is its package name (`app.store_app_id`, `apple_app_id` is NULL); a developer is its name, because chart lists carry no developer id.
+
+**When Google changes something** (Play readings turn FAILED with `unexpected_shape` or library errors):
+1. Run `node src/cli.js play:check` to see the error.
+2. Look for a newer library release, update the exact version in `package.json` and `PLAY_SCRAPER_VERSION`, run `npm install`, run `play:check` again, then `npm test`.
+3. Rebuild the collector image. Failed slots are retried on their next due time; the past ones stay FAILED (history is never rewritten).
 
 ## Change what is collected
 
@@ -92,6 +109,9 @@ SELECT * FROM v_rank_change_24h WHERE chart_key = 'ph/7006/top-free' ORDER BY cu
 -- One app's rank history
 SELECT slot_start, rank FROM v_ranking_history
 WHERE apple_app_id = '6738949114' AND chart_key = 'ph/7006/top-free' ORDER BY slot_start;
+-- The same for a Google Play app
+SELECT slot_start, rank FROM v_ranking_history
+WHERE store = 'play' AND store_app_id = 'com.tongitsgo.play' AND chart_key = 'ph/900006/top-free' ORDER BY slot_start;
 
 -- Collection health
 SELECT c.chart_key, s.slot_start, s.status, s.entry_count, s.reasons

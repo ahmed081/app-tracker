@@ -48,8 +48,8 @@ export function RadarAppRow({ row, chartLabel, showStart = false }: {
       </span>
       {row.app && (
         <div className="flex shrink-0 items-center">
-          <FollowButton target={{ kind: 'APP', appleAppId: row.app.appleAppId, chartKey: row.chart }} name={row.app.name} />
-          <DismissButton appleAppId={row.app.appleAppId} name={row.app.name} dismissed={row.dismissed} />
+          <FollowButton target={{ kind: 'APP', storeAppId: row.app.storeAppId, chartKey: row.chart }} name={row.app.name} />
+          <DismissButton storeAppId={row.app.storeAppId} name={row.app.name} dismissed={row.dismissed} />
         </div>
       )}
     </li>

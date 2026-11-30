@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 import { Crown } from 'lucide-react';
 import type { Chart, HeadlinesResponse, Mover } from '@/api/types';
 import { useAppSelector } from '@/app/hooks';
-import { chartPath } from '@/domain/charts';
 import { useChartSelection } from '@/features/charts/useChartSelection';
 import { useResource } from '@/features/remote/useResource';
 import { useFormat } from '@/i18n/format';
@@ -18,6 +17,7 @@ import { RankDelta } from '@/components/ui/RankDelta';
 import { RankTransition } from '@/components/ui/RankTransition';
 import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '@/components/ui/States';
 import { MoverList } from '@/components/app/MoverList';
+import { usePartPreferences, useStorePaths } from '@/features/store/useStore';
 
 export function OverviewPage() {
   const { t } = useTranslation();
@@ -31,8 +31,10 @@ export function OverviewPage() {
 }
 
 function Overview({ chart, charts }: { chart: Chart; charts: Chart[] }) {
+  const paths = useStorePaths();
   const { t } = useTranslation();
-  const { window, previousVisitAt } = useAppSelector((s) => s.preferences);
+  const { window } = usePartPreferences();
+  const previousVisitAt = useAppSelector((s) => s.preferences.previousVisitAt);
   const headlines = useResource('headlines', { chartKey: chart.key, window });
   const events = useResource('chartEvents', { chartKey: chart.key, minImportance: 2, limit: 24 });
   const movers = useResource('movers', { chartKey: chart.key, window, minPlaces: 3 });
@@ -62,7 +64,7 @@ function Overview({ chart, charts }: { chart: Chart; charts: Chart[] }) {
             <div className="flex flex-wrap items-center gap-3">
               <SegmentedControl size="sm" label={t('overview.feed')} value={feed} onChange={setFeed}
                 options={[{ value: 'moves', label: t('overview.feedMoves') }, { value: 'newApps', label: t('overview.feedNewApps') }]} />
-              <Link to={`${chartPath(chart.key)}/movers`} className="text-[13px] font-medium text-felt hover:underline">{t('overview.allMovers')}</Link>
+              <Link to={paths.movers(chart.key)} className="text-[13px] font-medium text-felt hover:underline">{t('overview.allMovers')}</Link>
             </div>
           )}>
           {feed === 'moves' ? (
@@ -109,6 +111,7 @@ function SinceLastVisit({ chart, since }: { chart: Chart; since: string }) {
 
 /** The answer to "what changed?" in one band: #1, climber, drop, top 10 entries, new entries. */
 function HeadlineStrip({ data, chart }: { data: HeadlinesResponse | undefined; chart: Chart }) {
+  const paths = useStorePaths();
   const { t } = useTranslation();
   const f = useFormat();
   if (!data) return <Skeleton className="h-36 rounded-xl" />;
@@ -137,7 +140,7 @@ function HeadlineStrip({ data, chart }: { data: HeadlinesResponse | undefined; c
           <ul className="mt-2 space-y-1.5">
             {[...data.enteredTop10, ...data.newEntries].slice(0, 3).map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-2 text-[13px]">
-                <Link to={`/apps/${e.app?.appleAppId}?chart=${encodeURIComponent(chart.key)}`} className="truncate text-ink hover:text-felt hover:underline">
+                <Link to={paths.app(e.app?.storeAppId ?? '', chart.key)} className="truncate text-ink hover:text-felt hover:underline">
                   {e.app?.name}
                 </Link>
                 <span className="tnum shrink-0 text-ink-2">{f.rank(e.currentRank)}</span>

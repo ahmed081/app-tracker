@@ -1,6 +1,7 @@
 package com.apptracker.watch;
 
 import com.apptracker.api.TimeWindow;
+import com.apptracker.config.Stores;
 import com.apptracker.watch.WatchModel.FollowRequest;
 import com.apptracker.watch.WatchModel.Watch;
 import com.apptracker.watch.WatchModel.WatchUpdate;
@@ -19,6 +20,7 @@ import java.util.List;
 /**
  * The shared watchlist. Reads are open; writes need X-Admin-Key when ADMIN_KEY
  * is set (see WebConfig). Unfollowing switches a watch off; nothing is deleted.
+ * Lists are per store ({@code ?store=apple|play}, Apple when missing).
  */
 @RestController
 @RequestMapping("/api/watch")
@@ -32,18 +34,25 @@ public class WatchController {
 
     /** Followed apps (a line per chart) and charts, with rank, change over the window, trend and last event. */
     @GetMapping
-    public WatchlistResponse watchlist(@RequestParam(defaultValue = "24h") String window) {
-        return service.watchlist(TimeWindow.parse(window, "24h"));
+    public WatchlistResponse watchlist(@RequestParam(defaultValue = "24h") String window,
+                                       @RequestParam(required = false) String store) {
+        return service.watchlist(TimeWindow.parse(window, "24h"), Stores.of(store));
     }
 
     /**
-     * Active watches, for Follow buttons. With appleAppId and/or chartKey, only the
-     * watches covering them (an app followed in all charts covers every chart).
+     * Active watches of one store, for Follow buttons. With an app id (appleAppId or
+     * storeAppId) and/or chartKey, only the watches covering them (an app followed in
+     * all charts covers every chart).
      */
     @GetMapping("/status")
     public List<Watch> status(@RequestParam(required = false) String appleAppId,
-                              @RequestParam(required = false) String chartKey) {
-        return service.status(appleAppId, chartKey);
+                              @RequestParam(required = false) String storeAppId,
+                              @RequestParam(required = false) String chartKey,
+                              @RequestParam(required = false) String store) {
+        String appId = storeAppId != null ? storeAppId : appleAppId;
+        String s = store != null ? Stores.of(store)
+                : appId != null && Stores.ofAppId(appId) != null ? Stores.ofAppId(appId) : Stores.APPLE;
+        return service.status(s, appId, chartKey);
     }
 
     /** Follow an app (in one chart, or all its charts without chartKey) or a chart. Following again reactivates. */

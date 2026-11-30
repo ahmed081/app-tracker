@@ -3,6 +3,7 @@
 
 import { pool, withTransaction } from './db.js';
 import { slotStart } from './slot.js';
+import { config } from './config.js';
 
 /** Make `chart` match v_tracking_target. Returns { activated, deactivated }. */
 export async function syncCharts() {
@@ -33,23 +34,51 @@ export async function syncCharts() {
   });
 }
 
+/** Number of FAILED snapshots at the start of `statuses` (newest first). */
+export function failedInARow(statuses) {
+  let n = 0;
+  while (n < statuses.length && statuses[n] === 'FAILED') n += 1;
+  return n;
+}
+
+/**
+ * Minutes to wait after a chart's last attempt before trying again.
+ * Apple: the scheduler's retry delay (5 min). Play: its own delay (15 min),
+ * and one full interval once its last `backoffAfterFailedSlots` slots all failed.
+ */
+export function retryWaitMinutes({ store, failedSlots, intervalMinutes }, cfg = config) {
+  if (store !== 'play') return cfg.scheduler.retryAfterMinutes;
+  if (failedSlots >= cfg.play.backoffAfterFailedSlots) return Math.max(intervalMinutes, cfg.play.retryAfterMinutes);
+  return cfg.play.retryAfterMinutes;
+}
+
 /**
  * Active charts whose current slot has no successful reading yet and whose
- * last attempt is older than `retryAfterMinutes`.
+ * last attempt is older than their store's retry wait. Apple charts come
+ * first, so a slow or failing Play never delays Apple. `store` filters.
  */
-export async function dueCharts(now, retryAfterMinutes) {
+export async function dueCharts(now, { store = null, cfg = config } = {}) {
   const { rows } = await pool.query(
-    `SELECT c.*, vc.chart_key
+    `SELECT c.*, vc.chart_key, vc.store, g.code AS genre_code,
+            ARRAY(SELECT s.status FROM snapshot s WHERE s.chart_id = c.id
+                  ORDER BY s.slot_start DESC LIMIT 20) AS recent_statuses
      FROM chart c
      JOIN v_chart vc ON vc.id = c.id
+     JOIN genre g ON g.id = c.genre_id
      WHERE c.active
-       AND (c.last_attempt_at IS NULL
-            OR c.last_attempt_at < $1::timestamptz - make_interval(mins => $2::int))
-     ORDER BY c.id`,
-    [now, retryAfterMinutes],
+       AND ($1::text IS NULL OR vc.store = $1)
+     ORDER BY (vc.store <> 'apple'), c.id`,
+    [store],
   );
   const due = [];
   for (const chart of rows) {
+    const wait = retryWaitMinutes({
+      store: chart.store,
+      failedSlots: failedInARow(chart.recent_statuses),
+      intervalMinutes: chart.interval_minutes,
+    }, cfg);
+    // Same rule as before for Apple: due only if last_attempt_at < now - wait.
+    if (chart.last_attempt_at && chart.last_attempt_at.getTime() >= now.getTime() - wait * 60_000) continue;
     const slot = slotStart(now, chart.interval_minutes);
     const { rows: done } = await pool.query(
       `SELECT 1 FROM raw_reading WHERE chart_id = $1 AND slot_start = $2 AND error IS NULL`,
@@ -64,7 +93,8 @@ export async function dueCharts(now, retryAfterMinutes) {
 export async function findChartBySpec(spec) {
   const [countryCode, genreId, chartType] = String(spec).split(':');
   const { rows } = await pool.query(
-    `SELECT c.*, vc.chart_key FROM chart c JOIN v_chart vc ON vc.id = c.id
+    `SELECT c.*, vc.chart_key, vc.store, g.code AS genre_code
+     FROM chart c JOIN v_chart vc ON vc.id = c.id JOIN genre g ON g.id = c.genre_id
      WHERE c.country_code = $1 AND c.genre_id = $2 AND c.chart_type = $3`,
     [countryCode?.toLowerCase(), Number(genreId), chartType?.toUpperCase()],
   );

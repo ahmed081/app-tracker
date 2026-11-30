@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { CircleAlert, CircleCheck, CircleDashed, Clock, RefreshCw, TriangleAlert } from 'lucide-react';
 import type { ChartStatus, StatusResponse } from '@/api/manageTypes';
-import { chartPath } from '@/domain/charts';
 import { collectorHealth, parseReasons, sortChartStatuses, type Health } from '@/domain/manage';
 import { useMutation } from '@/features/manage/useMutation';
 import { useResource } from '@/features/remote/useResource';
@@ -14,13 +13,17 @@ import { Panel } from '@/components/ui/Panel';
 import { EmptyState } from '@/components/ui/States';
 import { cn } from '@/components/ui/cn';
 import { Loaded, NO_PARAMS, SaveError, useIntervalLabel } from './shared';
+import { storePaths } from '@/domain/stores';
+import { useInStore, useStorePaths } from '@/features/store/useStore';
+import { StoreMark } from '@/components/app/StoreMark';
 
 /** How often the page re-reads the status: quickly while events are being recomputed. */
 const POLL_MS = 30_000;
 const POLL_REBUILD_MS = 3_000;
 
 export function StatusPage() {
-  const status = useResource('manageStatus', NO_PARAMS);
+  const inStore = useInStore();
+  const status = useResource('manageStatus', inStore);
   const running = status.data?.rebuild.running ?? false;
   const { reload } = status;
   useEffect(() => {
@@ -47,6 +50,7 @@ function Status({ data }: { data: StatusResponse }) {
         {t('manage.health.summary', { active: health.active, delayed: health.delayed, failing: health.failing })}
       </Notice>
       {!data.adminKeyRequired && <Notice tone="warning">{t('manage.status.openWarning')}</Notice>}
+      {data.otherStore && <OtherStoreLine data={data} />}
 
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         <Panel title={t('manage.status.collector')}>
@@ -57,7 +61,8 @@ function Status({ data }: { data: StatusResponse }) {
           </dl>
         </Panel>
         <EventsPanel data={data} />
-        <MetadataPanel />
+        {/* Google Play details come from the collector's queue; "Look up now" is Apple's Lookup API only. */}
+        {data.store !== 'play' && <MetadataPanel />}
         <RebuildPanel data={data} />
       </div>
 
@@ -81,6 +86,27 @@ function Status({ data }: { data: StatusResponse }) {
         )}
       </Panel>
     </div>
+  );
+}
+
+/** The other part's health in one line, linking to its own Status page. */
+function OtherStoreLine({ data }: { data: StatusResponse }) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const other = data.otherStore;
+  const problem = other.delayedCharts > 0 || other.failedLast24h > 0;
+  return (
+    <p className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-4 py-2.5 text-[13px]',
+      problem ? 'border-warn bg-warn-soft text-ink' : 'border-line text-ink-2')}>
+      <span className="font-medium text-ink"><StoreMark store={other.store} /></span>
+      <span>{t('manage.status.otherStore', {
+        active: other.activeCharts, delayed: other.delayedCharts, failed: other.failedLast24h,
+        when: f.relative(other.lastValidReadingAt),
+      })}</span>
+      <Link to={storePaths(other.store).settings('status')} className="ms-auto font-medium text-felt hover:underline">
+        {t('manage.status.otherStoreOpen')}
+      </Link>
+    </p>
   );
 }
 
@@ -134,6 +160,7 @@ function RebuildPanel({ data }: { data: StatusResponse }) {
   const { t } = useTranslation();
   const f = useFormat();
   const run = useMutation('rebuildEvents');
+  const rebuildIn = useInStore();
   const r = data.rebuild;
   const percent = r.chartsTotal > 0 ? Math.round((r.chartsDone / r.chartsTotal) * 100) : 0;
   return (
@@ -148,7 +175,7 @@ function RebuildPanel({ data }: { data: StatusResponse }) {
         </div>
       ) : (
         <>
-          <Button size="sm" busy={run.saving} onClick={() => run.run(NO_PARAMS)}>{t('manage.action.recompute')}</Button>
+          <Button size="sm" busy={run.saving} onClick={() => run.run(rebuildIn)}>{t('manage.action.recompute')}</Button>
           {r.finishedAt && (
             <p className={cn('mt-2 text-[12.5px]', r.error ? 'text-down' : 'text-ink-2')}>
               {r.error
@@ -164,6 +191,7 @@ function RebuildPanel({ data }: { data: StatusResponse }) {
 }
 
 function ChartRow({ chart }: { chart: ChartStatus }) {
+  const paths = useStorePaths();
   const { t } = useTranslation();
   const f = useFormat();
   const intervalLabel = useIntervalLabel();
@@ -171,7 +199,7 @@ function ChartRow({ chart }: { chart: ChartStatus }) {
   return (
     <tr className={cn('border-b border-line last:border-0', !chart.active && 'text-ink-3')}>
       <th scope="row" className="px-5 py-2.5 text-start font-normal">
-        <Link to={chartPath(chart.key)} className="font-medium text-ink hover:text-felt hover:underline">
+        <Link to={paths.chart(chart.key)} className="font-medium text-ink hover:text-felt hover:underline">
           <span aria-hidden>{flag(chart.country)} </span>
           {f.country(chart.country)} · {f.genre(chart.genreId, chart.genreName)} · {f.chartType(chart.chartType)}
         </Link>

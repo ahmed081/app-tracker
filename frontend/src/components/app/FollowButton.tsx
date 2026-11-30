@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, LoaderCircle, Star } from 'lucide-react';
 import { coveredByAllCharts, followRequest, ownWatch, targetId, type FollowTarget } from '@/domain/watch';
 import { useMutation } from '@/features/manage/useMutation';
 import { useResource } from '@/features/remote/useResource';
+import { useStore } from '@/features/store/useStore';
 import { cn } from '@/components/ui/cn';
-
-const NO_PARAMS = {} as Record<string, never>;
 
 /**
  * Follow state of one target, with an optimistic toggle: the star changes at
  * once and goes back if the save fails (a 401 opens the admin-key prompt).
  */
 function useFollow(target: FollowTarget) {
-  const status = useResource('watchStatus', NO_PARAMS);
+  const store = useStore();
+  const status = useResource('watchStatus', useMemo(() => ({ store }), [store]));
   const watches = status.data ?? [];
   const id = targetId(target);
   const follow = useMutation('follow', `follow:${id}`);
@@ -81,14 +81,14 @@ export function FollowButton({ target, name, variant = 'icon', className }: {
 }
 
 /** The app page's Follow button: a menu to follow the app in this chart and/or in all its charts. */
-export function FollowMenu({ appleAppId, chartKey, chartLabel, className }: {
-  appleAppId: string; chartKey: string | null; chartLabel: string; className?: string;
+export function FollowMenu({ storeAppId, chartKey, chartLabel, className }: {
+  storeAppId: string; chartKey: string | null; chartLabel: string; className?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const inChart = useFollow({ kind: 'APP', appleAppId, chartKey });
-  const all = useFollow({ kind: 'APP', appleAppId });
+  const inChart = useFollow({ kind: 'APP', storeAppId, chartKey });
+  const all = useFollow({ kind: 'APP', storeAppId });
   const on = (chartKey !== null && inChart.followed) || all.followed;
 
   useEffect(() => {

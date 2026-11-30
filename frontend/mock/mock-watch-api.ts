@@ -12,6 +12,9 @@ const TIERS = [10, 5];
 const HIGHEST_TIER = Math.max(...TIERS);
 const WINDOWS = ['1h', '24h', '7d', '30d'];
 
+type Store = 'apple' | 'play';
+// Play watches are numbered from 1000, so a watch id tells its store (see mock-stores.ts).
+const nextIds: Record<Store, number> = { apple: 1, play: 1000 };
 let nextId = 1;
 const now = () => new Date().toISOString();
 const important = () => ({ preset: 'IMPORTANT', eventTypes: null, minPlaces: null, tiers: null });
@@ -20,16 +23,26 @@ function newWatch(kind: string, appleAppId: string | null, chartKey: string | nu
   return { id: nextId++, kind, appleAppId, chartKey, active: true, rule: kind === 'APP' ? important() : null, createdAt: now(), updatedAt: now() };
 }
 
-// A few watches to start with, so the screens have something to show.
-const watches: Json[] = [
-  newWatch('APP', '900000011', 'ph/7006/top-free'),
-  newWatch('APP', '900000002', null),
-  newWatch('CHART', null, 'ph/7006/top-free'),
-];
+// A few watches to start with, so the screens have something to show. Each store
+// has its own list (ids are in the Apple fixtures' terms, see mock-stores.ts).
+function seed(store: Store): Json[] {
+  nextId = nextIds[store];
+  const list = [
+    newWatch('APP', store === 'apple' ? '900000011' : '900000028', 'ph/7006/top-free'),
+    newWatch('APP', '900000002', null),
+    newWatch('CHART', null, 'ph/7006/top-free'),
+  ];
+  nextIds[store] = nextId;
+  return list;
+}
+const WATCHES: Record<Store, Json[]> = { apple: seed('apple'), play: seed('play') };
+let watches = WATCHES.apple;
 
 const invalid = (errors: Json) => ({ status: 400, body: { status: 400, detail: `Invalid fields: [${Object.keys(errors).join(', ')}]`, errors } });
 
-export function handleWatch(p: string, method: string, body: Json, qs: URLSearchParams, load: Load): { status: number; body: unknown } {
+export function handleWatch(p: string, method: string, body: Json, qs: URLSearchParams, load: Load, store: Store = 'apple'):
+  { status: number; body: unknown } {
+  watches = WATCHES[store];
   const charts = (load('charts.json') ?? []) as unknown as Json[];
   const index = (load('search-index.json') ?? []) as unknown as Json[];
 
@@ -57,7 +70,11 @@ export function handleWatch(p: string, method: string, body: Json, qs: URLSearch
     const chartKey = body.chartKey ?? null;
     let w = watches.find((x) => x.kind === kind && x.appleAppId === appleAppId && x.chartKey === chartKey);
     if (w) Object.assign(w, { active: true, updatedAt: now() });     // following again keeps the rule
-    else watches.push(w = newWatch(kind, appleAppId, chartKey));
+    else {
+      nextId = nextIds[store];
+      watches.push(w = newWatch(kind, appleAppId, chartKey));
+      nextIds[store] = nextId;
+    }
     return { status: 200, body: w };
   }
 

@@ -30,7 +30,6 @@ export function chartKey(ref: ChartRef): string {
   return `${ref.country}/${ref.genreId}/${TYPE_SLUGS[ref.type]}`;
 }
 
-export const chartPath = (key: string) => `/charts/${key}`;
 
 const WINDOW_MINUTES: Record<string, number> = { '1h': 60, '24h': 1440, '7d': 7 * 1440, '30d': 30 * 1440 };
 

@@ -11,6 +11,7 @@ import { PartialWindowNote } from '@/components/app/PartialWindowNote';
 import { Panel } from '@/components/ui/Panel';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/States';
+import { usePartPreferences } from '@/features/store/useStore';
 
 type Tab = 'climbers' | 'fallers' | 'newEntries' | 'leftChart' | 'rising' | 'tierCrossings';
 const TABS: Tab[] = ['climbers', 'fallers', 'newEntries', 'leftChart', 'rising', 'tierCrossings'];
@@ -31,7 +32,8 @@ export function MoversPage() {
 
 function Movers({ chart, charts }: { chart: Chart; charts: Chart[] }) {
   const { t } = useTranslation();
-  const { window: timeWindow, minPlaces } = useAppSelector((s) => s.preferences);
+  const { window: timeWindow } = usePartPreferences();
+  const minPlaces = useAppSelector((s) => s.preferences.minPlaces);
   const [tab, setTab] = useState<Tab>('climbers');
   const [scope, setScope] = useState<Scope>('all');
   const movers = useResource('movers', {

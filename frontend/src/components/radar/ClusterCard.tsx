@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useStorePaths } from '@/features/store/useStore';
 import type { RadarCluster } from '@/api/radarTypes';
 import { useFormat } from '@/i18n/format';
 import { AppLabel } from '@/components/app/AppLabel';
@@ -11,6 +12,7 @@ import { DismissButton } from './DismissButton';
 
 /** A possible new niche: the app seen first, the later apps of other developers that look like it, and what they add up to. */
 export function ClusterCard({ cluster, chartLabel }: { cluster: RadarCluster; chartLabel: (key: string) => string }) {
+  const paths = useStorePaths();
   const { t } = useTranslation();
   const f = useFormat();
   const o = cluster.originator;
@@ -25,8 +27,8 @@ export function ClusterCard({ cluster, chartLabel }: { cluster: RadarCluster; ch
         </div>
         {o && (
           <div className="-me-1.5 -mt-1 flex shrink-0 items-center">
-            <FollowButton target={{ kind: 'APP', appleAppId: o.appleAppId, chartKey: cluster.chart }} name={o.name} />
-            <DismissButton appleAppId={o.appleAppId} name={o.name} dismissed={cluster.dismissed} />
+            <FollowButton target={{ kind: 'APP', storeAppId: o.storeAppId, chartKey: cluster.chart }} name={o.name} />
+            <DismissButton storeAppId={o.storeAppId} name={o.name} dismissed={cluster.dismissed} />
           </div>
         )}
       </div>
@@ -39,9 +41,9 @@ export function ClusterCard({ cluster, chartLabel }: { cluster: RadarCluster; ch
         <p className="text-[12px] text-ink-3">{t('radar.followers', { count: cluster.followers.length })}</p>
         <ul className="mt-1.5 space-y-1.5">
           {cluster.followers.map((a) => (
-            <li key={a.appleAppId}>
-              <Link to={`/apps/${a.appleAppId}`} className="group flex min-w-0 items-center gap-2">
-                <AppIcon name={a.name} url={a.iconUrl} seed={a.appleAppId} size={24} />
+            <li key={a.storeAppId}>
+              <Link to={paths.app(a.storeAppId)} className="group flex min-w-0 items-center gap-2">
+                <AppIcon name={a.name} url={a.iconUrl} seed={a.storeAppId} size={24} />
                 <span dir="auto" className="truncate text-[13px] text-ink group-hover:text-felt group-hover:underline">{a.name}</span>
                 {a.developer && <span dir="auto" className="truncate text-[12px] text-ink-3">{a.developer}</span>}
               </Link>

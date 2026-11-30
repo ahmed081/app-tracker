@@ -6,18 +6,20 @@ The dashboard and app pages of the App Store ranking tracker. It reads only from
 
 ## Screens
 
+The site has **two independent parts**, one per store (Milestone 11): `/app-store/...` and `/google-play/...`. Both have the same screens; a switch in the header moves between them. Nothing links an app or a chart across stores. `/` opens the part last visited, and addresses from before the two parts (`/charts/...`, `/apps/...`, `/watchlist`, `/radar`, `/search`, `/settings/...`) redirect to the App Store part (an `/apps/{package name}` address to Google Play). The routes below are relative to a part.
+
 | Route | Screen |
 |---|---|
 | `/` | Overview of the selected chart: since your last visit, #1, biggest climber and drop, new in the Top 10, latest important moves, rising apps |
 | `/charts/ph/7006/top-free` | Current ranking: Top 25 (or 100) with change since the previous reading and over the period, badges, 7-day trend, rating; noise filter; "over time" bump chart; apps that just left |
 | `/charts/ph/7006/top-free/movers` | Climbers, fallers, new entries, left the chart, rising, tier changes |
-| `/apps/{appleAppId}?chart=…&range=7d` | App details: identity and context, current rank, ranking history graph, key changes, time at the top, ratings, versions, about |
-| `/search?q=…` | Apps by name, developer, Apple ID or bundle ID |
+| `/apps/{appId}?chart=…&range=7d` | App details (`appId` = Apple App ID or Google Play package name): identity, store, context, current rank, ranking history graph, key changes, time at the top, ratings, versions, about; Google Play apps also show their installs range |
+| `/search?q=…` | The part's apps by name, developer, store id or bundle ID |
 | `/watchlist` | My watchlist (shared by everyone): followed apps, a line per chart (rank, change over the period, 7-day trend, last key move, alert rule), and followed charts (current #1, latest big moment); chart filter and period |
 | `/radar` | Radar: newcomers, rising from the bottom, emerging words (save as theme), possible new niches, seen abroad; each app with its reason chips, Follow and Dismiss. Country, categories, period (4D / 14D / last month, or a custom number of days from 1 to 90), hide known themes, show dismissed. A Themes tab manages the known themes |
-| `/settings/tracking` · `countries` · `rules` · `status` | Settings: what is tracked and how often, countries, categories, event rules, and collection health (asks for the admin key when the server requires one) |
+| `/settings/tracking` · `countries` · `rules` · `status` | Settings of the part: what is tracked and how often, the store's country switches (names are shared), categories, event rules, and collection health with a one-line summary of the other store (asks for the admin key when the server requires one) |
 
-The chart, the period (1H / 24H / 7D / 30D), the noise filter, the language and the theme are remembered in the browser.
+The store, each part's chart and period (1H / 24H / 7D / 30D), the noise filter, the language and the theme are remembered in the browser. Every API read and write sends `?store=` (or a store id); only `src/api/*` builds the URLs.
 
 ## Develop
 
@@ -29,7 +31,7 @@ npm test             # unit tests
 npm run build        # type-check and build to dist/
 ```
 
-The fake API serves recorded responses in exactly the backend's shapes (10 days of simulated hourly data for Casino Top Free, Philippines). The Settings API, the watchlist and the Radar are faked in memory (`mock/mock-manage-api.ts`, `mock/mock-watch-api.ts`, `mock/mock-radar-api.ts`; the fake watchlist starts with a few watches, the fake Radar has one country so "abroad" shows its empty state): changes last until the dev server restarts.
+The fake API serves recorded responses in exactly the backend's shapes (10 days of simulated hourly data for Casino Top Free, Philippines). The Settings API, the watchlist and the Radar are faked in memory (`mock/mock-manage-api.ts`, `mock/mock-watch-api.ts`, `mock/mock-radar-api.ts`; the fake watchlist starts with a few watches, the fake Radar has one country so "abroad" shows its empty state): changes last until the dev server restarts. The Google Play part is a mirror of the same fixtures (`mock/mock-stores.ts`: package names `com.rankline.mock.app<id>`, categories 900004–900006), with its own settings, watches and dismissals.
 
 `dev:mock` sets an environment variable the Unix way: on Windows, run it from Git Bash.
 
@@ -64,21 +66,23 @@ src/
 ├── domain/         pure rules: rank changes, tiers, chart keys, history summaries, which events matter,
 │                   manage.ts (which charts get collected, previews, validation, collector health) and
 │                   watch.ts (which watch a Follow button controls, watchlist filters) and
-│                   radar.ts (reason chips, "not enough history", sorting, theme validation) (unit tested)
+│                   radar.ts (reason chips, "not enough history", sorting, theme validation) and
+│                   stores.ts (the two parts: slugs, path builders, store of an id / chart key, old-address redirects) (unit tested)
 ├── features/
 │   ├── remote/       one cache for every API resource: slice + saga (fetching, de-duplication,
 │   │                 refresh every 5 min and when the tab comes back) + useResource() hook
 │   ├── manage/       saving (Settings, watchlist, Radar): slice + saga (call the API, then mark affected data stale) +
 │   │                 useMutation() hook; a 401 opens the admin-key prompt on any page (key kept in sessionStorage)
-│   ├── preferences/  language, theme, chart, period, noise filter, last visit; saga applies and saves them
-│   └── charts/       which chart is selected (URL → remembered → first with data)
+│   ├── preferences/  language, theme, store, chart and period per store, noise filter, last visit; saga applies and saves them
+│   ├── store/        useStore() (from the URL, else the part last visited), useStorePaths(), usePartPreferences(), useInStore()
+│   └── charts/       which chart is selected in the part (URL → remembered → first with data)
 ├── i18n/           i18next setup, en/ar translations, locale-aware formatting
 ├── components/
 │   ├── ui/           generic pieces: Panel, SegmentedControl, Select, Switch, Button, Field/TextInput/ToggleChip,
 │   │                 Notice, RankDelta, RankTransition, badges, states
-│   ├── app/          domain pieces: AppLabel, EventList, MoverList, Freshness, FollowButton / FollowMenu
+│   ├── app/          domain pieces: AppLabel, EventList, MoverList, Freshness, FollowButton / FollowMenu, StoreMark
 │   ├── charts/       RankHistoryChart, BumpChart, Sparkline
-│   └── layout/       AppShell, ChartToolbar, AdminKeyDialog
+│   └── layout/       AppShell, StoreSwitch, StorePart (part routes and redirects), ChartToolbar, AdminKeyDialog
 └── pages/          one file per screen, composing the pieces above; settings/ holds the Settings menu
 ```
 

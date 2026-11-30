@@ -6,19 +6,30 @@ import { createHash } from 'node:crypto';
 import { pool, withTransaction } from './db.js';
 import { config } from './config.js';
 import { parseFeed } from './apple/feed.js';
+import { parsePlayList, PACKAGE_NAME } from './play/parse.js';
+
+/** Store id format: Apple ids are digits, Play ids are package names. */
+const STORE_ID = { apple: /^\d+$/, play: PACKAGE_NAME };
+
+/** Parse a stored body with the parser of the chart's store. Never throws. */
+export function parseBody(store, body, { countryCode = null } = {}) {
+  return store === 'play' ? parsePlayList(body, { countryCode }) : parseFeed(body);
+}
 
 /** Decide the snapshot status from a parsed feed. Pure function. */
-export function validate(parsed, { minEntries = config.validation.minEntries, fetchError = null } = {}) {
+export function validate(parsed, { minEntries = config.validation.minEntries, fetchError = null, store = 'apple' } = {}) {
   if (fetchError) return { status: 'FAILED', reasons: [`fetch_error:${fetchError}`], writeRankings: false };
   if (!parsed.ok) return { status: 'FAILED', reasons: [parsed.error], writeRankings: false };
   if (parsed.entries.length === 0) return { status: 'FAILED', reasons: ['zero_entries'], writeRankings: false };
 
   const reasons = [];
   const seen = new Set();
+  const idFormat = STORE_ID[store];
+  if (!idFormat) throw new Error(`Unknown store: ${store}`);
   for (const e of parsed.entries) {
-    if (!e.appleAppId || !/^\d+$/.test(e.appleAppId)) reasons.push(`invalid_app_id:rank_${e.rank}`);
-    else if (seen.has(e.appleAppId)) reasons.push(`duplicate_app_id:${e.appleAppId}`);
-    else seen.add(e.appleAppId);
+    if (!e.storeAppId || !idFormat.test(e.storeAppId)) reasons.push(`invalid_app_id:rank_${e.rank}`);
+    else if (seen.has(e.storeAppId)) reasons.push(`duplicate_app_id:${e.storeAppId}`);
+    else seen.add(e.storeAppId);
     if (!e.name) reasons.push(`missing_name:rank_${e.rank}`);
   }
   // Structural problems: keep the snapshot, but write no rankings.
@@ -39,27 +50,27 @@ export function listingHash(e) {
   return createHash('sha256').update(JSON.stringify(fields)).digest('hex');
 }
 
-async function upsertDeveloper(db, dev, seenAt) {
+async function upsertDeveloper(db, store, dev, seenAt) {
   if (!dev) return null;
   const { rows } = await db.query(
-    `INSERT INTO developer (apple_developer_id, name, url, first_seen_at)
-     VALUES ($1, $2, $3, $4)
-     ON CONFLICT (apple_developer_id) DO UPDATE
+    `INSERT INTO developer (store, store_developer_id, apple_developer_id, name, url, first_seen_at)
+     VALUES ($5, $6, $1, $2, $3, $4)
+     ON CONFLICT (store, store_developer_id) DO UPDATE
         SET name = EXCLUDED.name,
             url = COALESCE(EXCLUDED.url, developer.url),
             first_seen_at = LEAST(developer.first_seen_at, EXCLUDED.first_seen_at)
      RETURNING id`,
-    [dev.appleDeveloperId, dev.name, dev.url, seenAt],
+    [store === 'apple' ? dev.appleDeveloperId : null, dev.name, dev.url, seenAt, store, dev.storeDeveloperId],
   );
   return rows[0].id;
 }
 
-async function upsertApp(db, e, developerId, seenAt, snapshotId) {
+async function upsertApp(db, store, e, developerId, seenAt, snapshotId) {
   const { rows } = await db.query(
-    `INSERT INTO app (apple_app_id, bundle_id, developer_id, release_date,
+    `INSERT INTO app (store, store_app_id, apple_app_id, bundle_id, developer_id, release_date,
                       first_seen_at, first_seen_snapshot_id, last_seen_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $5)
-     ON CONFLICT (apple_app_id) DO UPDATE
+     VALUES ($7, $8, $1, $2, $3, $4, $5, $6, $5)
+     ON CONFLICT (store, store_app_id) DO UPDATE
         SET bundle_id    = COALESCE(EXCLUDED.bundle_id, app.bundle_id),
             developer_id = COALESCE(EXCLUDED.developer_id, app.developer_id),
             release_date = COALESCE(EXCLUDED.release_date, app.release_date),
@@ -69,7 +80,8 @@ async function upsertApp(db, e, developerId, seenAt, snapshotId) {
             first_seen_at = LEAST(app.first_seen_at, EXCLUDED.first_seen_at),
             last_seen_at  = GREATEST(app.last_seen_at, EXCLUDED.last_seen_at)
      RETURNING id`,
-    [e.appleAppId, e.bundleId, developerId, e.releaseDate, seenAt, snapshotId],
+    [store === 'apple' ? e.appleAppId : null, e.bundleId, developerId, e.releaseDate, seenAt, snapshotId,
+     store, e.storeAppId],
   );
   return rows[0].id;
 }
@@ -108,8 +120,8 @@ async function upsertListing(db, appId, countryCode, e, seenAt) {
 export async function ingestRawReading(rawReadingId) {
   return withTransaction(async (db) => {
     const { rows: raws } = await db.query(
-      `SELECT r.*, c.country_code, c.depth
-       FROM raw_reading r JOIN chart c ON c.id = r.chart_id
+      `SELECT r.*, c.country_code, c.depth, g.store
+       FROM raw_reading r JOIN chart c ON c.id = r.chart_id JOIN genre g ON g.id = c.genre_id
        WHERE r.id = $1 FOR UPDATE OF r`,
       [rawReadingId],
     );
@@ -126,8 +138,10 @@ export async function ingestRawReading(rawReadingId) {
       return { snapshotId: existing[0].id, status: existing[0].status, skipped: true };
     }
 
-    const parsed = raw.error ? { ok: false, error: raw.error, entries: [], feedUpdatedAt: null } : parseFeed(raw.body);
-    const verdict = validate(parsed, { fetchError: raw.error });
+    const parsed = raw.error
+      ? { ok: false, error: raw.error, entries: [], feedUpdatedAt: null }
+      : parseBody(raw.store, raw.body, { countryCode: raw.country_code });
+    const verdict = validate(parsed, { fetchError: raw.error, store: raw.store });
     const slot = raw.slot_start;
 
     const { rows: earlier } = await db.query(
@@ -162,8 +176,8 @@ export async function ingestRawReading(rawReadingId) {
 
     if (verdict.writeRankings) {
       for (const e of parsed.entries) {
-        const developerId = await upsertDeveloper(db, e.developer, slot);
-        const appId = await upsertApp(db, e, developerId, slot, snapshotId);
+        const developerId = await upsertDeveloper(db, raw.store, e.developer, slot);
+        const appId = await upsertApp(db, raw.store, e, developerId, slot, snapshotId);
         const listingId = await upsertListing(db, appId, raw.country_code, e, slot);
         await db.query(
           `INSERT INTO ranking (snapshot_id, rank, app_id, listing_version_id, chart_id, slot_start)

@@ -1,22 +1,19 @@
 import { useEffect, useMemo } from 'react';
 import { useParams } from 'react-router';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import type { Chart } from '@/api/types';
 import { chartKey, chartTypeFromSlug, pickDefaultChart } from '@/domain/charts';
-import { preferencesActions } from '@/features/preferences/preferencesSlice';
 import { useResource } from '@/features/remote/useResource';
-
-const NO_PARAMS = {} as Record<string, never>;
+import { usePartPreferences } from '@/features/store/useStore';
 
 /**
- * The chart the user is looking at: from the URL on chart pages, otherwise the
- * remembered one, otherwise the first chart with data. Remembers URL choices.
+ * The chart the user is looking at, in the current store's part: from the URL on
+ * chart pages, otherwise the part's remembered one, otherwise the first chart with
+ * data. Remembers URL choices (per store).
  */
 export function useChartSelection() {
-  const dispatch = useAppDispatch();
   const params = useParams();
-  const remembered = useAppSelector((s) => s.preferences.chartKey);
-  const charts = useResource('charts', NO_PARAMS);
+  const { store, chartKey: remembered, setChart } = usePartPreferences();
+  const charts = useResource('charts', useMemo(() => ({ store }), [store]));
 
   const urlKey = useMemo(() => {
     const type = params.type ? chartTypeFromSlug(params.type) : null;
@@ -31,9 +28,9 @@ export function useChartSelection() {
 
   useEffect(() => {
     if (urlKey && urlKey !== remembered && list.some((c) => c.key === urlKey)) {
-      dispatch(preferencesActions.chartSelected(urlKey));
+      setChart(urlKey);
     }
-  }, [dispatch, urlKey, remembered, list]);
+  }, [setChart, urlKey, remembered, list]);
 
   return {
     charts: list,

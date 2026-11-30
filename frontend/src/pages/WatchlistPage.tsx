@@ -4,11 +4,10 @@ import { Link } from 'react-router';
 import { Star } from 'lucide-react';
 import type { Chart, EventRow } from '@/api/types';
 import type { WatchedApp, WatchedChart } from '@/api/watchTypes';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { chartPath, parseChartKey } from '@/domain/charts';
+import { parseChartKey } from '@/domain/charts';
 import { eventMessage } from '@/domain/events';
 import { filterWatchlist, lineTarget, watchlistCharts } from '@/domain/watch';
-import { preferencesActions, WINDOWS, type TimeWindow } from '@/features/preferences/preferencesSlice';
+import { WINDOWS, type TimeWindow } from '@/features/preferences/preferencesSlice';
 import { useResource } from '@/features/remote/useResource';
 import { flag, useFormat } from '@/i18n/format';
 import { AppLabel } from '@/components/app/AppLabel';
@@ -20,18 +19,17 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/States';
 import { cn } from '@/components/ui/cn';
+import { usePartPreferences, useStorePaths } from '@/features/store/useStore';
 
-const NO_PARAMS = {} as Record<string, never>;
 
 /** Everything followed: apps (a line per chart) and charts (their #1 and latest big moment). */
 export function WatchlistPage() {
   const { t } = useTranslation();
   const f = useFormat();
-  const dispatch = useAppDispatch();
-  const { window: timeWindow, chartKey: remembered } = useAppSelector((s) => s.preferences);
+  const { store, window: timeWindow, chartKey: remembered, setWindow } = usePartPreferences();
   const [chartFilter, setChartFilter] = useState('all');
-  const watchlist = useResource('watchlist', { window: timeWindow });
-  const charts = useResource('charts', NO_PARAMS);
+  const watchlist = useResource('watchlist', { window: timeWindow, store });
+  const charts = useResource('charts', { store });
   const chartLabel = useChartLabel(charts.data ?? []);
 
   const data = watchlist.data;
@@ -55,7 +53,7 @@ export function WatchlistPage() {
               <span aria-hidden className="text-[12px] text-ink-3">{t('window.label')}</span>
               <SegmentedControl label={t('window.label')} value={timeWindow}
                 options={WINDOWS.map((w) => ({ value: w, label: t(`window.short.${w}`) }))}
-                onChange={(w: TimeWindow) => dispatch(preferencesActions.windowChanged(w))} />
+                onChange={(w: TimeWindow) => setWindow(w)} />
             </div>
             {data?.asOf && <p className="ms-auto pb-2 text-[12.5px] text-ink-3">{t('watchlist.asOf', { when: f.relative(data.asOf) })}</p>}
           </div>
@@ -99,6 +97,7 @@ function useChartLabel(charts: Chart[]) {
 }
 
 function EmptyWatchlist({ chartKey }: { chartKey: string | null }) {
+  const paths = useStorePaths();
   const { t } = useTranslation();
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-6 py-12 text-center">
@@ -107,7 +106,7 @@ function EmptyWatchlist({ chartKey }: { chartKey: string | null }) {
       </span>
       <h2 className="text-[16px] font-semibold text-ink">{t('watchlist.empty.title')}</h2>
       <p className="max-w-md text-[13.5px] text-ink-2">{t('watchlist.empty.body')}</p>
-      <Link to={chartKey ? chartPath(chartKey) : '/'}
+      <Link to={chartKey ? paths.chart(chartKey) : paths.home}
         className="rounded-lg border border-felt bg-felt px-4 py-1.5 text-[13px] font-medium text-surface hover:opacity-90">
         {t('watchlist.empty.cta')}
       </Link>
@@ -189,12 +188,13 @@ function EventLine({ event, showApp }: { event: EventRow; showApp: boolean }) {
 }
 
 function ChartCard({ card, label }: { card: WatchedChart; label: string }) {
+  const paths = useStorePaths();
   const { t } = useTranslation();
   const f = useFormat();
   return (
     <li className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <div className="flex items-start justify-between gap-2">
-        <Link to={chartPath(card.chart.key)} className="text-[14px] font-semibold text-ink hover:text-felt hover:underline">{label}</Link>
+        <Link to={paths.chart(card.chart.key)} className="text-[14px] font-semibold text-ink hover:text-felt hover:underline">{label}</Link>
         <FollowButton target={{ kind: 'CHART', chartKey: card.chart.key }} className="-me-1.5 -mt-1" />
       </div>
       <div>

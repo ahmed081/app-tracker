@@ -1,5 +1,6 @@
 package com.apptracker.manage;
 
+import com.apptracker.config.Stores;
 import com.apptracker.events.EventProcessor;
 import com.apptracker.manage.ManageModel.CategoryUpdate;
 import com.apptracker.manage.ManageModel.Country;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,7 +35,9 @@ import java.util.Map;
 /**
  * The Settings menu's API. Open when ADMIN_KEY is empty; otherwise every
  * request needs the X-Admin-Key header (see WebConfig). Nothing is ever
- * deleted: "remove" means "switch off".
+ * deleted: "remove" means "switch off". Lists, switches, rules and status are
+ * per store: {@code ?store=apple|play}, Apple when missing (Milestone 11).
+ * Categories and tracking rows belong to one store through their genre.
  */
 @RestController
 @RequestMapping("/api/manage")
@@ -52,24 +56,25 @@ public class ManageController {
     }
 
     @GetMapping("/countries")
-    public List<Country> countries() {
-        return service.countries();
+    public List<Country> countries(@RequestParam(required = false) String store) {
+        return service.countries(Stores.of(store));
     }
 
     @PostMapping("/countries")
     @ResponseStatus(HttpStatus.CREATED)
-    public Country addCountry(@RequestBody CountryCreate body) {
-        return service.addCountry(body);
+    public Country addCountry(@RequestParam(required = false) String store, @RequestBody CountryCreate body) {
+        return service.addCountry(Stores.of(store), body);
     }
 
     @PatchMapping("/countries/{code}")
-    public Country updateCountry(@PathVariable String code, @RequestBody CountryUpdate body) {
-        return service.updateCountry(code, body);
+    public Country updateCountry(@PathVariable String code, @RequestParam(required = false) String store,
+                                 @RequestBody CountryUpdate body) {
+        return service.updateCountry(Stores.of(store), code, body);
     }
 
     @GetMapping("/genres")
-    public List<Genre> genres() {
-        return service.genres();
+    public List<Genre> genres(@RequestParam(required = false) String store) {
+        return service.genres(Stores.of(store));
     }
 
     @PatchMapping("/genres/{id}")
@@ -78,8 +83,8 @@ public class ManageController {
     }
 
     @GetMapping("/tracking")
-    public List<Tracking> tracking() {
-        return service.trackings();
+    public List<Tracking> tracking(@RequestParam(required = false) String store) {
+        return service.trackings(Stores.of(store));
     }
 
     @PostMapping("/tracking")
@@ -110,24 +115,24 @@ public class ManageController {
     }
 
     @GetMapping("/rules")
-    public Rules rules() {
-        return service.rules();
+    public Rules rules(@RequestParam(required = false) String store) {
+        return service.rules(Stores.of(store));
     }
 
     @PutMapping("/rules")
-    public Rules saveRules(@RequestBody EventRules body) {
-        return service.saveRules(body);
+    public Rules saveRules(@RequestParam(required = false) String store, @RequestBody EventRules body) {
+        return service.saveRules(Stores.of(store), body);
     }
 
     /** Back to the application.yml defaults. */
     @DeleteMapping("/rules")
-    public Rules resetRules() {
-        return service.resetRules();
+    public Rules resetRules(@RequestParam(required = false) String store) {
+        return service.resetRules(Stores.of(store));
     }
 
     @GetMapping("/status")
-    public Status status() {
-        return service.status();
+    public Status status(@RequestParam(required = false) String store) {
+        return service.status(Stores.of(store));
     }
 
     /** Process pending snapshots now instead of waiting for the next minute. */
@@ -136,11 +141,11 @@ public class ManageController {
         return Map.of("processedSnapshots", events.processAll());
     }
 
-    /** Recompute every chart's events with the current rules, in the background. Progress: /status. */
+    /** Recompute one store's events with its current rules, in the background. Progress: /status. */
     @PostMapping("/actions/rebuild-events")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public Rebuild rebuildEvents() {
-        return rebuild.start();
+    public Rebuild rebuildEvents(@RequestParam(required = false) String store) {
+        return rebuild.start(Stores.of(store));
     }
 
     /** Look up app details now instead of waiting for the next run. */

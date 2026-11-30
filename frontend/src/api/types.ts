@@ -1,5 +1,6 @@
 // Response shapes of the backend API (mirror of backend ApiModel.java).
 // Timestamps are ISO-8601 strings in UTC.
+import type { Store } from '@/domain/stores';
 
 export type ChartType = 'TOP_FREE' | 'TOP_PAID' | 'TOP_GROSSING';
 export type RankStatus = 'NEW' | 'UP' | 'DOWN' | 'SAME' | 'NO_DATA';
@@ -22,15 +23,20 @@ export interface Chart {
   lastValidReadingAt: string | null;
   lastAttemptAt: string | null;
   delayed: boolean;
+  store: Store;
 }
 
+/** An app is identified by storeAppId: an Apple App ID or a Google Play package name. */
 export interface AppCard {
-  appleAppId: string;
+  /** null for a Google Play app. */
+  appleAppId: string | null;
   name: string;
   developer: string | null;
   iconUrl: string | null;
   rating: number | null;
   ratingCount: number | null;
+  store: Store;
+  storeAppId: string;
 }
 
 export interface Point {
@@ -167,10 +173,14 @@ export interface CountryListing {
   ratingCount: number | null;
   detailsStatus: 'OK' | 'NOT_FOUND' | 'ERROR' | null;
   detailsCheckedAt: string | null;
+  /** Google Play only: lower bound of the installs range ("1,000,000+"). */
+  installsMin: number | null;
 }
 
 export interface AppResponse {
-  appleAppId: string;
+  appleAppId: string | null;
+  store: Store;
+  storeAppId: string;
   bundleId: string | null;
   developer: string | null;
   developerAppleId: string | null;
@@ -182,7 +192,9 @@ export interface AppResponse {
 }
 
 export interface HistoryResponse {
-  appleAppId: string;
+  appleAppId: string | null;
+  store: Store;
+  storeAppId: string;
   chart: string;
   range: string;
   stepMinutes: number;
@@ -190,7 +202,9 @@ export interface HistoryResponse {
 }
 
 export interface VersionsResponse {
-  appleAppId: string;
+  appleAppId: string | null;
+  store: Store;
+  storeAppId: string;
   listings: { country: string; name: string; title: string | null; price: number | null; currency: string | null;
     iconUrl: string | null; firstSeenAt: string; lastSeenAt: string }[];
   details: { country: string; name: string; version: string | null; versionReleasedAt: string | null;

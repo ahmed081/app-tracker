@@ -1,7 +1,9 @@
 // Development-only fake of the Settings API (/api/manage), kept in memory:
 // changes last until the dev server restarts. Same shapes, rules and status
 // codes as the backend (400 with {"errors": {...}}, 404, 409), no admin key.
+// One independent state per store (Milestone 11); country names are shared.
 type Json = Record<string, any>;
+export type Store = 'apple' | 'play';
 
 const CHART_TYPES = ['TOP_FREE', 'TOP_PAID', 'TOP_GROSSING'];
 const TIER_CHOICES = [3, 5, 10, 20];
@@ -19,7 +21,17 @@ const GAME_GENRES: [number, string][] = [
   [7015, 'Simulation'], [7016, 'Sports'], [7017, 'Strategy'], [7018, 'Trivia'], [7019, 'Word'],
 ];
 
+const PLAY_GENRES: [number, string, string][] = [
+  [900001, 'Action', 'GAME_ACTION'], [900002, 'Adventure', 'GAME_ADVENTURE'], [900003, 'Arcade', 'GAME_ARCADE'],
+  [900004, 'Board', 'GAME_BOARD'], [900005, 'Card', 'GAME_CARD'], [900006, 'Casino', 'GAME_CASINO'],
+  [900007, 'Casual', 'GAME_CASUAL'], [900008, 'Educational', 'GAME_EDUCATIONAL'], [900009, 'Music', 'GAME_MUSIC'],
+  [900010, 'Puzzle', 'GAME_PUZZLE'], [900011, 'Racing', 'GAME_RACING'], [900012, 'Role Playing', 'GAME_ROLE_PLAYING'],
+  [900013, 'Simulation', 'GAME_SIMULATION'], [900014, 'Sports', 'GAME_SPORTS'], [900015, 'Strategy', 'GAME_STRATEGY'],
+  [900016, 'Trivia', 'GAME_TRIVIA'], [900017, 'Word', 'GAME_WORD'],
+];
+
 interface State {
+  store: Store;
   countries: Json[];
   genres: Json[];
   tracking: Json[];
@@ -29,27 +41,35 @@ interface State {
   nextTrackingId: number;
 }
 
-function initialState(): State {
+function initialState(store: Store): State {
+  const play = store === 'play';
+  const tracked = play ? [900004, 900005, 900006] : [7004, 7005, 7006];
   return {
+    store,
     countries: COUNTRIES.map(([code, name, enabled]) => ({ code, name, enabled })),
-    genres: [
-      { id: 36, name: 'App Store', parentId: null, enabled: false, availableOnApple: true },
-      { id: 6014, name: 'Games', parentId: 36, enabled: false, availableOnApple: true },
-      ...GAME_GENRES.map(([id, name]) => ({ id, name, parentId: 6014, enabled: [7004, 7005, 7006].includes(id), availableOnApple: true })),
-      { id: 7010, name: 'Kids', parentId: 6014, enabled: false, availableOnApple: false },
+    genres: play ? [
+      { id: 900000, name: 'Games', parentId: null, enabled: false, availableOnApple: true, store, code: 'GAME' },
+      ...PLAY_GENRES.map(([id, name, code]) => ({ id, name, parentId: 900000, enabled: tracked.includes(id), availableOnApple: true, store, code })),
+    ] : [
+      { id: 36, name: 'App Store', parentId: null, enabled: false, availableOnApple: true, store, code: null },
+      { id: 6014, name: 'Games', parentId: 36, enabled: false, availableOnApple: true, store, code: null },
+      ...GAME_GENRES.map(([id, name]) => ({ id, name, parentId: 6014, enabled: tracked.includes(id), availableOnApple: true, store, code: null })),
+      { id: 7010, name: 'Kids', parentId: 6014, enabled: false, availableOnApple: false, store, code: null },
     ],
-    tracking: [7004, 7005, 7006].map((genreId, i) => ({
+    tracking: tracked.map((genreId, i) => ({
       id: i + 1, genreId, chartType: 'TOP_FREE', depth: 200, intervalMinutes: 720, allCountries: false, active: true,
       countries: [{ code: 'ph', active: true }],
     })),
     rules: null,
     rulesUpdatedAt: null,
-    rebuild: { running: false, startedAt: null, finishedAt: null, chartsDone: 0, chartsTotal: 0, snapshotsProcessed: 0, error: null },
-    nextTrackingId: 4,
+    rebuild: { running: false, startedAt: null, finishedAt: null, chartsDone: 0, chartsTotal: 0, snapshotsProcessed: 0, error: null, store: null },
+    nextTrackingId: play ? 104 : 4,
   };
 }
 
-const state = initialState();
+const STATES: Record<Store, State> = { apple: initialState('apple'), play: initialState('play') };
+// The store of the request being handled (handlers are synchronous).
+let state = STATES.apple;
 
 // ---------------------------------------------------------------- derived
 
@@ -72,7 +92,7 @@ const rulesOut = () => ({
 });
 const slug = (type: string) => type.toLowerCase().replace('_', '-');
 
-function status(charts: Json[]) {
+function status(charts: Json[], other: { store: Store; activeCharts: number; lastValidReadingAt: string | null }) {
   const now = new Date();
   // Recorded charts keep their fixture times; newly targeted ones have no reading yet.
   const known = new Map(charts.map((c) => [c.key, c]));
@@ -108,6 +128,8 @@ function status(charts: Json[]) {
     events: { pendingSnapshots: 0, lastProcessedAt: times('lastValidReadingAt').at(-1) ?? null },
     rebuild: state.rebuild,
     charts: rows,
+    store: state.store,
+    otherStore: { ...other, delayedCharts: 0, failedLast24h: 0 },
   };
 }
 
@@ -132,7 +154,10 @@ function validateRules(r: Json): Record<string, string> {
   return e;
 }
 
-export function handleManage(path: string, method: string, body: Json, charts: Json[]): { status: number; body: unknown } {
+export function handleManage(path: string, method: string, body: Json, chartsOf: (store: Store) => Json[], store: Store):
+  { status: number; body: unknown } {
+  state = STATES[store];
+  const charts = chartsOf(store);
   const p = path.replace(/^\/api\/manage/, '');
   let m: RegExpMatchArray | null;
 
@@ -146,7 +171,7 @@ export function handleManage(path: string, method: string, body: Json, charts: J
     if (Object.keys(errors).length) return invalid(errors);
     if (state.countries.some((c) => c.code === code)) return problem(409, `Country ${code} already exists`);
     const c = { code, name, enabled: Boolean(body.enabled) };
-    state.countries.push(c);
+    for (const s of Object.values(STATES)) s.countries.push(s === state ? c : { code, name, enabled: false });
     return ok(countryOut(c), 201);
   }
   if ((m = p.match(/^\/countries\/([a-z]{2})$/)) && method === 'PATCH') {
@@ -156,6 +181,8 @@ export function handleManage(path: string, method: string, body: Json, charts: J
       const name = String(body.name).trim();
       if (!name || name.length > 80) return invalid({ name: 'Between 1 and 80 characters' });
       c.name = name;
+      // The name is shared by both stores.
+      for (const s of Object.values(STATES)) for (const x of s.countries) if (x.code === c.code) x.name = name;
     }
     if (body.enabled != null) c.enabled = Boolean(body.enabled);
     return ok(countryOut(c));
@@ -223,7 +250,7 @@ export function handleManage(path: string, method: string, body: Json, charts: J
     const types: string[] | undefined = body.chartTypes;
     if (types && !types.every((t) => CHART_TYPES.includes(t))) errors.chartTypes = `Among ${CHART_TYPES}`;
     if (rows.length === 0 && !types?.length) errors.chartTypes = 'Pick at least one chart';
-    if (rows.length === 0 && !g.availableOnApple) errors.genreId = 'Apple no longer lists this category';
+    if (rows.length === 0 && !g.availableOnApple) errors.genreId = 'The store no longer lists this category';
     const depth = body.depth ?? rows[0]?.depth ?? 200;
     const interval = body.intervalMinutes ?? rows[0]?.intervalMinutes ?? 720;
     if (!(depth >= 1 && depth <= 200)) errors.depth = 'Must be between 1 and 200';
@@ -272,24 +299,33 @@ export function handleManage(path: string, method: string, body: Json, charts: J
     return ok(rulesOut());
   }
 
-  if (p === '/status' && method === 'GET') return ok(status(charts));
+  if (p === '/status' && method === 'GET') {
+    const otherStore: Store = store === 'apple' ? 'play' : 'apple';
+    const self = state;
+    state = STATES[otherStore];
+    const other = { store: otherStore, activeCharts: targets().length,
+      lastValidReadingAt: chartsOf(otherStore).map((c) => c.lastValidReadingAt).filter(Boolean).sort().at(-1) ?? null };
+    state = self;
+    return ok(status(charts, other));
+  }
   if (p === '/actions/process-events' && method === 'POST') return ok({ processedSnapshots: 0 });
   if (p === '/actions/refresh-metadata' && method === 'POST') return ok({ apps: 42, found: 41, notFound: 1, failedCalls: 0 });
   if (p === '/actions/rebuild-events' && method === 'POST') {
     if (state.rebuild.running) return problem(409, 'Events are already being recomputed');
     const total = charts.filter((c) => c.asOf).length;
-    state.rebuild = { running: true, startedAt: new Date().toISOString(), finishedAt: null, chartsDone: 0, chartsTotal: total, snapshotsProcessed: 0, error: null };
+    const s = state;   // the timer outlives this request
+    s.rebuild = { running: true, startedAt: new Date().toISOString(), finishedAt: null, chartsDone: 0, chartsTotal: total, snapshotsProcessed: 0, error: null, store };
     // One chart every 2 seconds, so the progress bar is visible.
     const step = () => {
-      if (state.rebuild.chartsDone >= total) {
-        state.rebuild = { ...state.rebuild, running: false, finishedAt: new Date().toISOString() };
+      if (s.rebuild.chartsDone >= total) {
+        s.rebuild = { ...s.rebuild, running: false, finishedAt: new Date().toISOString() };
         return;
       }
-      state.rebuild = { ...state.rebuild, chartsDone: state.rebuild.chartsDone + 1, snapshotsProcessed: state.rebuild.snapshotsProcessed + 240 };
+      s.rebuild = { ...s.rebuild, chartsDone: s.rebuild.chartsDone + 1, snapshotsProcessed: s.rebuild.snapshotsProcessed + 240 };
       setTimeout(step, 2000);
     };
     setTimeout(step, 2000);
-    return ok(state.rebuild, 202);
+    return ok(s.rebuild, 202);
   }
 
   return problem(404, `Unknown endpoint ${method} ${path}`);

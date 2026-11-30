@@ -35,10 +35,10 @@ class WatchlistMigrationTest {
                 s.execute(script);                              // safe to run twice
 
                 s.execute("INSERT INTO country (code, name) VALUES ('zz', 'Test') ON CONFLICT DO NOTHING");
-                s.execute("INSERT INTO genre (id, name) VALUES (999001, 'Test') ON CONFLICT DO NOTHING");
+                s.execute("INSERT INTO genre (id, name) VALUES (899001, 'Test') ON CONFLICT DO NOTHING");
                 long chart = id(s, """
                         INSERT INTO chart (country_code, genre_id, chart_type, depth, interval_minutes)
-                        VALUES ('zz', 999001, 'TOP_FREE', 100, 720) RETURNING id""");
+                        VALUES ('zz', 899001, 'TOP_FREE', 100, 720) RETURNING id""");
                 long app = id(s, "INSERT INTO app (apple_app_id, first_seen_at, last_seen_at) "
                         + "VALUES ('test-999001', now(), now()) RETURNING id");
 

@@ -43,10 +43,19 @@ public class EventRepository {
                 """, Map.of(), Long.class);
     }
 
-    /** Every chart with at least one VALID snapshot (what a full rebuild replays). */
-    public List<Long> chartsWithValidSnapshots() {
-        return jdbc.queryForList("SELECT DISTINCT chart_id FROM snapshot WHERE status = 'VALID' ORDER BY chart_id",
-                Map.of(), Long.class);
+    /** Every chart of a store with at least one VALID snapshot (what a full rebuild replays). */
+    public List<Long> chartsWithValidSnapshots(String store) {
+        return jdbc.queryForList("""
+                SELECT DISTINCT s.chart_id FROM snapshot s
+                JOIN v_chart vc ON vc.id = s.chart_id
+                WHERE s.status = 'VALID' AND vc.store = :store
+                ORDER BY s.chart_id
+                """, Map.of("store", store), Long.class);
+    }
+
+    /** The store of a chart (from its category): "apple" or "play". */
+    public String chartStore(long chartId) {
+        return jdbc.queryForObject("SELECT store FROM v_chart WHERE id = :chart", Map.of("chart", chartId), String.class);
     }
 
     /**

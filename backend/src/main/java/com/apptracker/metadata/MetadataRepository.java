@@ -19,6 +19,10 @@ public class MetadataRepository {
     public record Target(long appId, String appleAppId, String countryCode) {
     }
 
+    /** One stored Google Play details response (raw_play_details), not processed yet. */
+    public record PlayRaw(long id, long appId, String countryCode, Instant collectedAt, String body, String error) {
+    }
+
     private static final ObjectMapper JSON = new ObjectMapper();
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -27,8 +31,9 @@ public class MetadataRepository {
     }
 
     /**
-     * Apps that charted recently in a country and have never been looked up
-     * there, are due for their daily refresh, or failed a while ago.
+     * Apple apps that charted recently in a country and have never been looked up
+     * there, are due for their daily refresh, or failed a while ago. Google Play
+     * apps never go to Apple's Lookup: the collector fetches their details.
      */
     public List<Target> findTargets(int seenWithinDays, int refreshAfterHours, int retryErrorAfterMinutes, int limit) {
         String sql = """
@@ -40,7 +45,7 @@ public class MetadataRepository {
                 )
                 SELECT s.app_id, a.apple_app_id, s.country_code
                 FROM seen s
-                JOIN app a ON a.id = s.app_id
+                JOIN app a ON a.id = s.app_id AND a.store = 'apple'
                 LEFT JOIN app_metadata_check m
                        ON m.app_id = s.app_id AND m.country_code = s.country_code
                 WHERE m.app_id IS NULL
@@ -110,13 +115,13 @@ public class MetadataRepository {
                      price, currency, formatted_price, age_rating, version, version_released_at, release_notes,
                      released_at, size_bytes, minimum_os_version, languages, primary_genre_id, primary_genre_name,
                      genre_ids, icon_url, screenshot_urls, ipad_screenshot_urls, website_url, store_url,
-                     content_hash, first_seen_at, last_seen_at)
+                     installs_min, content_hash, first_seen_at, last_seen_at)
                 VALUES
                     (:app, :country, :name, :developerName, :sellerName, :developerId, :description,
                      :price, :currency, :formattedPrice, :ageRating, :version, :versionReleasedAt, :releaseNotes,
                      :releasedAt, :sizeBytes, :minimumOs, :languages, :primaryGenreId, :primaryGenreName,
                      :genreIds, :iconUrl, CAST(:screenshots AS jsonb), CAST(:ipadScreenshots AS jsonb),
-                     :websiteUrl, :storeUrl, :hash, :at, :at)
+                     :websiteUrl, :storeUrl, :installsMin, :hash, :at, :at)
                 """, key
                 .addValue("name", d.name())
                 .addValue("developerName", d.developerName())
@@ -141,7 +146,8 @@ public class MetadataRepository {
                 .addValue("screenshots", json(d.screenshotUrls()))
                 .addValue("ipadScreenshots", json(d.ipadScreenshotUrls()))
                 .addValue("websiteUrl", d.websiteUrl())
-                .addValue("storeUrl", d.storeUrl()));
+                .addValue("storeUrl", d.storeUrl())
+                .addValue("installsMin", d.installsMin()));
     }
 
     /** One rating row per app, country and day (UTC); later checks the same day overwrite it. */
@@ -166,6 +172,27 @@ public class MetadataRepository {
                 .addValue("ratingCv", d.ratingCurrentVersion())
                 .addValue("countCv", d.ratingCountCurrentVersion())
                 .addValue("at", odt(at)));
+    }
+
+    // ------------------------------------------------------------ Google Play
+
+    /** Play details stored by the collector and not processed yet, oldest first. */
+    public List<PlayRaw> pendingPlayDetails(int limit) {
+        return jdbc.query("""
+                SELECT id, app_id, country_code, collected_at, body, error
+                FROM raw_play_details
+                WHERE processed_at IS NULL
+                ORDER BY id
+                LIMIT :limit
+                """, new MapSqlParameterSource("limit", limit), (rs, i) -> new PlayRaw(
+                rs.getLong("id"), rs.getLong("app_id"), rs.getString("country_code"),
+                rs.getObject("collected_at", OffsetDateTime.class).toInstant(),
+                rs.getString("body"), rs.getString("error")));
+    }
+
+    public void markPlayDetailsProcessed(long id, Instant at) {
+        jdbc.update("UPDATE raw_play_details SET processed_at = :at WHERE id = :id",
+                new MapSqlParameterSource("id", id).addValue("at", odt(at)));
     }
 
     private static OffsetDateTime ts(Instant i) {

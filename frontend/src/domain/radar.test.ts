@@ -17,7 +17,7 @@ const chart = (key: string, genreName: string, active = true): Chart => {
   const [country, genreId] = key.split('/');
   return {
     key, country: country!, countryName: country!, genreId: Number(genreId), genreName, chartType: 'TOP_FREE', active,
-    intervalMinutes: 720, asOf: null, lastValidReadingAt: null, lastAttemptAt: null, delayed: false,
+    intervalMinutes: 720, asOf: null, lastValidReadingAt: null, lastAttemptAt: null, delayed: false, store: 'apple',
   };
 };
 
@@ -57,11 +57,11 @@ describe('history', () => {
 describe('sorting', () => {
   it('puts the highest score first, then the biggest climb, then the best rank', () => {
     const rows = [
-      row({ app: { appleAppId: 'a', name: 'a', developer: null, iconUrl: null, rating: null, ratingCount: null }, score: 5, placesGained: 3 }),
-      row({ app: { appleAppId: 'b', name: 'b', developer: null, iconUrl: null, rating: null, ratingCount: null }, score: 7 }),
-      row({ app: { appleAppId: 'c', name: 'c', developer: null, iconUrl: null, rating: null, ratingCount: null }, score: 5, placesGained: 20 }),
-      row({ app: { appleAppId: 'd', name: 'd', developer: null, iconUrl: null, rating: null, ratingCount: null }, score: 5, placesGained: null, currentRank: 1 }),
-      row({ app: { appleAppId: 'e', name: 'e', developer: null, iconUrl: null, rating: null, ratingCount: null }, score: 5, placesGained: 3, currentRank: 2 }),
+      row({ app: { appleAppId: 'a', store: 'apple', storeAppId: 'a', name: 'a', developer: null, iconUrl: null, rating: null, ratingCount: null }, score: 5, placesGained: 3 }),
+      row({ app: { appleAppId: 'b', store: 'apple', storeAppId: 'b', name: 'b', developer: null, iconUrl: null, rating: null, ratingCount: null }, score: 7 }),
+      row({ app: { appleAppId: 'c', store: 'apple', storeAppId: 'c', name: 'c', developer: null, iconUrl: null, rating: null, ratingCount: null }, score: 5, placesGained: 20 }),
+      row({ app: { appleAppId: 'd', store: 'apple', storeAppId: 'd', name: 'd', developer: null, iconUrl: null, rating: null, ratingCount: null }, score: 5, placesGained: null, currentRank: 1 }),
+      row({ app: { appleAppId: 'e', store: 'apple', storeAppId: 'e', name: 'e', developer: null, iconUrl: null, rating: null, ratingCount: null }, score: 5, placesGained: 3, currentRank: 2 }),
     ];
     expect(sortRadarApps(rows).map((r) => r.app!.appleAppId)).toEqual(['b', 'c', 'e', 'a', 'd']);
   });

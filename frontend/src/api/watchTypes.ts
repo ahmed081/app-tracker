@@ -1,4 +1,5 @@
 // Shapes of the watchlist API (mirror of backend watch/WatchModel.java and AlertRule.java).
+import type { Store } from '@/domain/stores';
 import type { AppCard, Chart, EventRow, Point, RankStatus } from './types';
 
 export type WatchKind = 'APP' | 'CHART';
@@ -16,6 +17,9 @@ export interface Watch {
   id: number;
   kind: WatchKind;
   appleAppId: string | null;
+  /** The followed app in its store (APP only). */
+  storeAppId: string | null;
+  store: Store;
   /** null for an app followed in all its charts. */
   chartKey: string | null;
   active: boolean;
@@ -27,7 +31,7 @@ export interface Watch {
 
 export interface FollowRequest {
   kind: WatchKind;
-  appleAppId?: string;
+  storeAppId?: string;
   chartKey?: string;
 }
 

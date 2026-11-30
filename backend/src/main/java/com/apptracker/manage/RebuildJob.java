@@ -15,7 +15,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Recomputes the events of every chart, on a background thread (it can take
+ * Recomputes the events of every chart of one store, on a background thread (it can take
  * minutes). Its progress is part of /api/manage/status. One run at a time.
  */
 @Component
@@ -44,16 +44,19 @@ public class RebuildJob {
         return state;
     }
 
-    /** Starts the job; throws {@link ConflictException} when it is already running. */
-    public synchronized Rebuild start() {
+    /**
+     * Starts the job for one store's charts (changing Play's rules never replays
+     * Apple's history); throws {@link ConflictException} when it is already running.
+     */
+    public synchronized Rebuild start(String store) {
         if (state.running()) throw new ConflictException("Events are already being recomputed");
-        List<Long> charts = events.chartsWithValidSnapshots();
-        state = new Rebuild(true, clock.instant(), null, 0, charts.size(), 0, null);
-        executor.submit(() -> run(charts));
+        List<Long> charts = events.chartsWithValidSnapshots(store);
+        state = new Rebuild(true, clock.instant(), null, 0, charts.size(), 0, null, store);
+        executor.submit(() -> run(charts, store));
         return state;
     }
 
-    private void run(List<Long> charts) {
+    private void run(List<Long> charts, String store) {
         Instant started = state.startedAt();
         int done = 0;
         int snapshots = 0;
@@ -61,13 +64,13 @@ public class RebuildJob {
             for (long chartId : charts) {
                 snapshots += processor.rebuild(chartId);
                 done++;
-                state = new Rebuild(true, started, null, done, charts.size(), snapshots, null);
+                state = new Rebuild(true, started, null, done, charts.size(), snapshots, null, store);
             }
             log.info("rebuild: recomputed {} charts, {} snapshots", done, snapshots);
-            state = new Rebuild(false, started, clock.instant(), done, charts.size(), snapshots, null);
+            state = new Rebuild(false, started, clock.instant(), done, charts.size(), snapshots, null, store);
         } catch (RuntimeException e) {
             log.error("rebuild of all events failed", e);
-            state = new Rebuild(false, started, clock.instant(), done, charts.size(), snapshots, e.getMessage());
+            state = new Rebuild(false, started, clock.instant(), done, charts.size(), snapshots, e.getMessage(), store);
         }
     }
 

@@ -22,7 +22,8 @@ const SEED: [string, string[]][] = [
 const created = new Date().toISOString();
 let nextThemeId = 1;
 const themes: Json[] = SEED.map(([name, keywords]) => ({ id: nextThemeId++, name, keywords, active: true, createdAt: created, updatedAt: created }));
-const dismissed = new Set<string>();
+const DISMISSED: Record<string, Set<string>> = {};
+let dismissed = new Set<string>();
 
 // --------------------------------------------------------------- the reading
 
@@ -64,7 +65,10 @@ const CLUSTER = { originator: '900000028', followers: ['900000009', '900000016']
 const invalid = (errors: Json) => ({ status: 400, body: { status: 400, detail: `Invalid fields: [${Object.keys(errors).join(', ')}]`, errors } });
 const notFound = (detail: string) => ({ status: 404, body: { status: 404, detail } });
 
-export function handleRadar(p: string, method: string, body: Json, qs: URLSearchParams, load: Load): { status: number; body: unknown } {
+export function handleRadar(p: string, method: string, body: Json, qs: URLSearchParams, load: Load, store = 'apple'):
+  { status: number; body: unknown } {
+  // Dismissals are per store; themes are shared (Milestone 11).
+  dismissed = DISMISSED[store] ??= new Set<string>();
   const index = (load('search-index.json') ?? []) as unknown as Json[];
 
   if (p === '/api/radar' && method === 'GET') return radar(qs, index, load);

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useStorePaths } from '@/features/store/useStore';
 import { ArrowDownRight, ArrowUpRight, CircleDot } from 'lucide-react';
 import type { EventRow } from '@/api/types';
 import { eventMessage, eventTone } from '@/domain/events';
@@ -17,6 +18,7 @@ export function EventList({ events, showApp = true, empty, compact = false }: {
 }) {
   const { t } = useTranslation();
   const f = useFormat();
+  const paths = useStorePaths();
   if (events.length === 0) return <EmptyState>{empty ?? t('events.empty')}</EmptyState>;
   return (
     <ol className="divide-y divide-line">
@@ -31,14 +33,14 @@ export function EventList({ events, showApp = true, empty, compact = false }: {
               <Icon aria-hidden className="size-3.5" />
             </span>
             {showApp && e.app && (
-              <Link to={`/apps/${e.app.appleAppId}?chart=${encodeURIComponent(e.chart)}`} className="shrink-0" tabIndex={-1} aria-hidden>
-                <AppIcon name={e.app.name} url={e.app.iconUrl} seed={e.app.appleAppId} size={24} />
+              <Link to={paths.app(e.app.storeAppId, e.chart)} className="shrink-0" tabIndex={-1} aria-hidden>
+                <AppIcon name={e.app.name} url={e.app.iconUrl} seed={e.app.storeAppId} size={24} />
               </Link>
             )}
             <div className="min-w-0 flex-1">
               <p className="text-[13.5px] leading-snug text-ink">
                 {showApp && e.app ? (
-                  <Link to={`/apps/${e.app.appleAppId}?chart=${encodeURIComponent(e.chart)}`} className="hover:text-felt hover:underline">
+                  <Link to={paths.app(e.app.storeAppId, e.chart)} className="hover:text-felt hover:underline">
                     {sentence}
                   </Link>
                 ) : sentence}

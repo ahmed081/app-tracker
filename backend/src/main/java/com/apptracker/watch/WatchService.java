@@ -1,5 +1,6 @@
 package com.apptracker.watch;
 
+import com.apptracker.config.Stores;
 import com.apptracker.api.ApiModel.AppCard;
 import com.apptracker.api.ApiModel.EventRow;
 import com.apptracker.api.ApiModel.NumberOne;
@@ -53,9 +54,9 @@ public class WatchService {
     // --------------------------------------------------------------- watches
 
     /** Active watches, optionally only those covering an app and/or a chart (for Follow buttons). */
-    public List<Watch> status(String appleAppId, String chartKey) {
-        return repo.watches(true).stream().map(WatchRow::watch)
-                .filter(w -> appleAppId == null || appleAppId.equals(w.appleAppId()))
+    public List<Watch> status(String store, String storeAppId, String chartKey) {
+        return repo.watches(true, store).stream().map(WatchRow::watch)
+                .filter(w -> storeAppId == null || storeAppId.equals(w.storeAppId()))
                 .filter(w -> chartKey == null || w.chartKey() == null || chartKey.equals(w.chartKey()))
                 .toList();
     }
@@ -67,18 +68,25 @@ public class WatchService {
         Long appId = null;
         Long chartId = null;
         if (!WatchModel.APP.equals(kind) && !WatchModel.CHART.equals(kind)) errors.put("kind", "APP or CHART");
+        String field = in.storeAppId() != null ? "storeAppId" : "appleAppId";
+        String appStore = Stores.ofAppId(in.appId());
         if (WatchModel.APP.equals(kind)) {
-            if (in.appleAppId() == null || in.appleAppId().isBlank()) errors.put("appleAppId", "Required");
-            else appId = repo.appId(in.appleAppId().trim()).orElse(null);
-            if (appId == null && !errors.containsKey("appleAppId")) errors.put("appleAppId", "Unknown app " + in.appleAppId());
+            if (in.appId() == null) errors.put(field, "Required");
+            else appId = repo.appId(in.appId()).orElse(null);
+            if (appId == null && !errors.containsKey(field)) errors.put(field, "Unknown app " + in.appId());
         }
         if (WatchModel.CHART.equals(kind)) {
-            if (in.appleAppId() != null) errors.put("appleAppId", "A chart watch follows no app");
+            if (in.appId() != null) errors.put(field, "A chart watch follows no app");
             if (in.chartKey() == null) errors.put("chartKey", "Required");
         }
         if (in.chartKey() != null) {
-            chartId = query.chartByKey(in.chartKey()).map(ChartRow::id).orElse(null);
+            Optional<ChartRow> chart = query.chartByKey(in.chartKey());
+            chartId = chart.map(ChartRow::id).orElse(null);
             if (chartId == null) errors.put("chartKey", "Unknown chart " + in.chartKey());
+            else if (appId != null && !chart.get().chart().store().equals(appStore)) {
+                // The two stores are independent: an app is followed only in its own store's charts.
+                errors.put("chartKey", "Chart " + in.chartKey() + " is not in the app's store");
+            }
         }
         if (!errors.isEmpty()) throw new ValidationException(errors);
         return repo.watch(repo.follow(kind, appId, chartId)).orElseThrow().watch();
@@ -92,7 +100,7 @@ public class WatchService {
             if (WatchModel.CHART.equals(row.watch().kind())) {
                 throw new ValidationException("rule", "A chart watch alerts on its big moments; its rule cannot change");
             }
-            Map<String, String> errors = in.rule().validate(rules.current().tiers());
+            Map<String, String> errors = in.rule().validate(rules.current(row.watch().store()).tiers());
             if (!errors.isEmpty()) throw new ValidationException(errors);
             repo.saveRule(id, in.rule().normalized());
         }
@@ -107,8 +115,8 @@ public class WatchService {
                              Map<Long, Integer> ranks, Map<Long, Integer> windowRanks) {
     }
 
-    public WatchlistResponse watchlist(TimeWindow window) {
-        List<WatchRow> watches = repo.watches(true);
+    public WatchlistResponse watchlist(TimeWindow window, String store) {
+        List<WatchRow> watches = repo.watches(true, store);
         Map<String, Optional<ChartView>> views = new HashMap<>();
         Function<String, Optional<ChartView>> view =
                 key -> views.computeIfAbsent(key, k -> chartView(k, window));
@@ -174,7 +182,7 @@ public class WatchService {
                 .map(e -> new NumberOne(query.cards(v.chart().chart().country(), List.of(e.getKey())).get(e.getKey()),
                         query.inTierSince(v.chart().id(), e.getKey(), 1).orElse(null)))
                 .orElse(null);
-        int highest = BigMoments.highestTier(rules.current().tiers());
+        int highest = BigMoments.highestTier(rules.current(v.chart().chart().store()).tiers());
         Instant to = v.now().slot();
         EventRow lastKeyMove = query.withNames(query.events(v.chart().id(), null, to.minus(Duration.ofDays(30)), to, 0,
                         false, BigMoments.TYPES, 200).stream()

@@ -2,6 +2,7 @@
 // exact shapes of the backend, so the UI can be built and reviewed without it.
 // The Settings API (/api/manage), the watchlist (/api/watch) and the Radar
 // (/api/radar) are in-memory fakes (mock-manage-api.ts, mock-watch-api.ts, mock-radar-api.ts).
+// The Google Play part mirrors the App Store fixtures (mock-stores.ts).
 import type { Plugin } from 'vite';
 import type { IncomingMessage } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { handleManage } from './mock-manage-api.ts';
 import { handleWatch } from './mock-watch-api.ts';
 import { handleRadar } from './mock-radar-api.ts';
+import { asStore, requestStore, toAppleRequest, type Store } from './mock-stores.ts';
 
 const ROOT = fileURLToPath(new URL('./fixtures', import.meta.url));
 const WINDOWS = ['1h', '24h', '7d', '30d'];
@@ -25,14 +27,25 @@ function nearestWindow(w: string | null): string {
   return w && WINDOWS.includes(w) ? w : w === '3m' || w === '1y' || w === 'all' ? '30d' : '24h';
 }
 
-function handle(url: URL, method = 'GET', body: Json = {}): { status: number; body: unknown } {
-  const p = url.pathname.replace(/\/+$/, '');
-  const qs = url.searchParams;
+/** The charts of one store, in that store's terms. */
+const chartsOf = (store: Store) => asStore(load('charts.json'), store) as Json[];
+
+function handle(url: URL, method = 'GET', requestBody: Json = {}): { status: number; body: unknown } {
+  const path = url.pathname.replace(/\/+$/, '');
+  const store = requestStore(path, url.searchParams, requestBody);
+  // Settings are kept per store natively; everything else reads the Apple fixtures.
+  if (path.startsWith('/api/manage/')) return handleManage(path, method, requestBody, chartsOf, store);
+  // (Harmless for App Store requests: it only maps storeAppId to appleAppId there.)
+  const { path: p, qs, body } = toAppleRequest(path, url.searchParams, requestBody);
+  const answer = handleApple(p, qs, method, body, store);
+  return answer.status < 300 ? { status: answer.status, body: asStore(answer.body, store) } : answer;
+}
+
+function handleApple(p: string, qs: URLSearchParams, method: string, body: Json, store: Store): { status: number; body: unknown } {
   const notFound = (detail: string) => ({ status: 404, body: { status: 404, detail } });
 
-  if (p.startsWith('/api/manage/')) return handleManage(p, method, body, load('charts.json') as unknown as Json[]);
-  if (p === '/api/watch' || p.startsWith('/api/watch/')) return handleWatch(p, method, body, qs, load);
-  if (p === '/api/radar' || p.startsWith('/api/radar/')) return handleRadar(p, method, body, qs, load);
+  if (p === '/api/watch' || p.startsWith('/api/watch/')) return handleWatch(p, method, body, qs, load, store);
+  if (p === '/api/radar' || p.startsWith('/api/radar/')) return handleRadar(p, method, body, qs, load, store);
 
   if (p === '/api/charts') return { status: 200, body: load('charts.json') };
 

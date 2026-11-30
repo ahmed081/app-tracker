@@ -23,8 +23,10 @@ test('parses the real PH sample response', () => {
   assert.equal(first.currency, 'PHP');
   assert.equal(first.categoryId, 6014);
   assert.equal(first.releaseDate, '2025-04-07');
+  assert.equal(first.storeAppId, '6738949114');
   assert.deepEqual(first.developer, {
     appleDeveloperId: '1783089640',
+    storeDeveloperId: '1783089640',
     name: 'HIFUN GAMES',
     url: 'https://apps.apple.com/ph/developer/hifun-games/id1783089640?uo=2',
   });

@@ -20,18 +20,21 @@ import { Combobox, normalize } from '@/components/ui/Combobox';
 import { Switch } from '@/components/ui/Switch';
 import { EmptyState } from '@/components/ui/States';
 import { cn } from '@/components/ui/cn';
-import { Loaded, NO_PARAMS, SaveError, useIntervalLabel } from './shared';
+import { Loaded, SaveError, useIntervalLabel } from './shared';
+import { useInStore } from '@/features/store/useStore';
 
-const GAMES = 6014;
+/** The Games parent in each store: Apple 6014, Google Play 900000 (collector/db/play.sql). */
+const GAMES = new Set([6014, 900000]);
 type Show = 'all' | 'on' | 'off';
 
 /** One entry per category: its switch, its chart types and the settings they share. */
 export function TrackingPage() {
+  const inStore = useInStore();
   const { t } = useTranslation();
   const f = useFormat();
-  const countries = useResource('manageCountries', NO_PARAMS);
-  const genres = useResource('manageGenres', NO_PARAMS);
-  const tracking = useResource('manageTracking', NO_PARAMS);
+  const countries = useResource('manageCountries', inStore);
+  const genres = useResource('manageGenres', inStore);
+  const tracking = useResource('manageTracking', inStore);
   const countryList = countries.data ?? [];
   const genreList = genres.data ?? [];
   const categories = useMemo(() => groupCategories(tracking.data ?? [], genreList), [tracking.data, genreList]);
@@ -321,10 +324,10 @@ function sortCountries(countries: ManagedCountry[]): ManagedCountry[] {
   return [...countries].sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.code.localeCompare(b.code));
 }
 
-/** Categories that can be added: on Apple and not tracked yet; Games subgenres first. */
+/** Categories that can be added: listed by the store and not tracked yet; Games subgenres first. */
 function genreChoices(genres: ManagedGenre[], categories: Category[]): ManagedGenre[] {
   const tracked = new Set(categories.map((c) => c.genreId));
-  const rank = (g: ManagedGenre) => (g.parentId === GAMES ? 0 : 1);
+  const rank = (g: ManagedGenre) => (g.parentId != null && GAMES.has(g.parentId) ? 0 : 1);
   return genres.filter((g) => g.availableOnApple && g.id !== 36 && !tracked.has(g.id))
     .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }

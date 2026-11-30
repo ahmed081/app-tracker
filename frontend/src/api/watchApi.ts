@@ -2,13 +2,16 @@
 // Reads go through the shared cache (useResource); writes through useMutation.
 import { getJson, sendJson } from './http';
 import type { FollowRequest, Watch, WatchlistResponse, WatchUpdate } from './watchTypes';
+import type { Store } from '@/domain/stores';
 
 const BASE = '/api/watch';
 
 export const watchReads = {
-  watchlist: (p: { window: string }, signal?: AbortSignal) => getJson<WatchlistResponse>(BASE, { window: p.window }, signal),
-  /** Every active watch: one small list that all Follow buttons on a page share. */
-  watchStatus: (_p: Record<string, never>, signal?: AbortSignal) => getJson<Watch[]>(`${BASE}/status`, {}, signal),
+  /** One store's watchlist. */
+  watchlist: (p: { window: string; store: Store }, signal?: AbortSignal) =>
+    getJson<WatchlistResponse>(BASE, { window: p.window, store: p.store }, signal),
+  /** Every active watch of one store: one small list that all Follow buttons on a page share. */
+  watchStatus: (p: { store: Store }, signal?: AbortSignal) => getJson<Watch[]>(`${BASE}/status`, { store: p.store }, signal),
 };
 
 export const watchWrites = {

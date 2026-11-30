@@ -1,4 +1,5 @@
 // Shapes of the Radar API (mirror of backend radar/RadarModel.java).
+import type { Store } from '@/domain/stores';
 import type { AppCard, Point } from './types';
 
 /** Why an app is on the Radar (backend radar/Reason.java). */
@@ -94,6 +95,8 @@ export interface RadarResponse {
 }
 
 export interface RadarParams {
+  /** The Radar of one part of the site; themes are shared. */
+  store: Store;
   country: string;
   /** Omitted = every tracked category of the country. */
   genre?: number;
@@ -119,6 +122,7 @@ export interface ThemeRequest {
   active?: boolean;
 }
 
+/** appleAppId echoes the id sent: either store's form. */
 export interface Dismissal {
   appleAppId: string;
   active: boolean;

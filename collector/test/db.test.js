@@ -32,6 +32,7 @@ before(async () => {
     HTTP_MIN_INTERVAL_MS: '0',
     JITTER_MAX_SECONDS: '0',
     RETRY_AFTER_MINUTES: '0',
+    PLAY_RETRY_AFTER_MINUTES: '0',
     MIN_ENTRIES: '25',
   });
   const { readFile } = await import('node:fs/promises');
@@ -41,11 +42,16 @@ before(async () => {
     charts: await import('../src/charts.js'),
     genres: await import('../src/genres.js'),
     http: await import('../src/apple/http.js'),
+    play: await import('../src/play/client.js'),
   };
   const sql = (f) => readFile(new URL(`../db/${f}`, import.meta.url), 'utf8');
   await m.db.pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await m.db.pool.query(await sql('schema.sql'));
   await m.db.pool.query(await sql('seed.sql'));
+  // The seed collects every 12 hours; these tests reason in hourly slots.
+  await m.db.pool.query('UPDATE tracking SET interval_minutes = 60');
+  // Milestone 11: every test below runs on the schema with the store dimension.
+  await m.db.pool.query(await sql('play.sql'));
 });
 
 after(async () => {
@@ -104,6 +110,8 @@ test('genre sync adds new genres disabled and keeps your switches', { skip }, as
     { id: 7006, enabled: true, available_on_apple: true },
     { id: 7019, enabled: false, available_on_apple: true },
   ]);
+  // Apple's sync never touches Google Play's categories.
+  assert.equal((await q(`SELECT count(*)::int AS n FROM genre WHERE store = 'play' AND NOT available_on_apple`))[0].n, 0);
 });
 
 test('hourly collection builds history and rank changes', { skip }, async () => {
@@ -193,4 +201,90 @@ test('importing a saved JSON file, and a short reading marked INCOMPLETE', { ski
   assert.equal(n, 12);
   // Importing the same slot again is a no-op.
   assert.equal(await m.collect.importFile(file, 'ph:7006:TOP_FREE', '2026-10-19T12:00:00Z', { log: silent }), null);
+});
+
+test('a Play chart: its own country switch, collection, history and details', { skip }, async () => {
+  const fixture = await (await import('node:fs/promises')).readFile(new URL('./fixtures/play-ph-casino-list.json', import.meta.url), 'utf8');
+  let listResult = () => JSON.parse(fixture);
+  const detailCalls = [];
+  const lib = {
+    list: async () => listResult(),
+    app: async ({ appId, country }) => { detailCalls.push([appId, country]); return { appId, title: appId, released: 'Nov 16, 2018' }; },
+  };
+  const play = m.play.createPlayClient({ lib, sleepImpl: async () => {}, minIntervalMs: 0, jitterMaxMs: 0 });
+  const http = m.http.createHttpClient({ minIntervalMs: 0, retryDelaysMs: [] });
+
+  await q(`UPDATE genre SET enabled = true WHERE id = 900006`);
+  await q(`INSERT INTO tracking (genre_id, chart_type, interval_minutes) VALUES (900006, 'TOP_FREE', 60)`);
+  await q(`INSERT INTO tracking_country (tracking_id, country_code) SELECT id, 'ph' FROM tracking WHERE genre_id = 900006`);
+
+  // Apple's PH switch is on, but Play's is not: no Play chart yet.
+  await m.charts.syncCharts();
+  assert.equal((await q(`SELECT count(*)::int AS n FROM v_chart WHERE store = 'play'`))[0].n, 0);
+  await q(`UPDATE store_country SET enabled = true WHERE store = 'play' AND country_code = 'ph'`);
+
+  const now = new Date('2026-10-20T10:05:00Z');
+  await m.collect.collectDue({ http, play, store: 'play', now, jitter: false, log: silent });
+
+  const [snap] = await q(`SELECT s.status, s.entry_count, s.is_baseline, r.source, r.url FROM snapshot s
+                          JOIN raw_reading r ON r.id = s.raw_reading_id JOIN v_chart c ON c.id = s.chart_id
+                          WHERE c.chart_key = 'ph/900006/top-free'`);
+  assert.deepEqual(snap, {
+    status: 'VALID', entry_count: 30, is_baseline: true, source: 'google-play-scraper@10.1.4',
+    url: 'play:list?collection=TOP_FREE&category=GAME_CASINO&country=ph&num=200',
+  });
+  // --store play collected no Apple chart in that pass.
+  assert.equal((await q(`SELECT count(*)::int AS n FROM raw_reading r JOIN v_chart c ON c.id = r.chart_id
+                         WHERE c.store = 'apple' AND r.slot_start = '2026-10-20T10:00:00Z'`))[0].n, 0);
+
+  const [app] = await q(`SELECT a.store, a.store_app_id, a.apple_app_id, a.bundle_id, d.store AS dev_store,
+                                d.store_developer_id, d.apple_developer_id, lv.store_url
+                         FROM app a JOIN developer d ON d.id = a.developer_id
+                         JOIN app_listing_version lv ON lv.app_id = a.id
+                         WHERE a.store_app_id = 'com.tongitsgo.play'`);
+  assert.deepEqual(app, {
+    store: 'play', store_app_id: 'com.tongitsgo.play', apple_app_id: null, bundle_id: 'com.tongitsgo.play',
+    dev_store: 'play', store_developer_id: 'Playjoy', apple_developer_id: null,
+    store_url: 'https://play.google.com/store/apps/details?id=com.tongitsgo.play&gl=ph',
+  });
+  const history = await q(`SELECT rank FROM v_ranking_history WHERE store_app_id = 'com.tongitsgo.play'`);
+  assert.deepEqual(history, [{ rank: 1 }]);
+
+  // The same pass fetched the first details, best ranks first, within the per-pass cap.
+  assert.equal(detailCalls.length, 10);
+  assert.deepEqual(detailCalls[0], ['com.tongitsgo.play', 'ph']);
+  const details = await q(`SELECT count(*)::int AS n, count(*) FILTER (WHERE error IS NULL)::int AS ok FROM raw_play_details`);
+  assert.deepEqual(details[0], { n: 10, ok: 10 });
+
+  // Google changes its page: the next slot is FAILED, nothing crashes.
+  listResult = () => { throw new TypeError("Cannot read properties of undefined (reading 'fantasy-land/map')"); };
+  await m.collect.collectDue({ http, play, store: 'play', now: new Date('2026-10-20T11:05:00Z'), jitter: false, log: silent });
+  const [failed] = await q(`SELECT s.status, s.reasons FROM snapshot s JOIN v_chart c ON c.id = s.chart_id
+                            WHERE c.chart_key = 'ph/900006/top-free' AND s.slot_start = '2026-10-20T11:00:00Z'`);
+  assert.equal(failed.status, 'FAILED');
+  assert.match(failed.reasons, /^fetch_error:play: Cannot read properties/);
+});
+
+test('play.sql: safe to re-run, Apple targets unchanged, older Apple inserts still work', { skip }, async () => {
+  const { readFile } = await import('node:fs/promises');
+  const targets = `SELECT tracking_id, country_code, genre_id, chart_type, depth, interval_minutes
+                   FROM v_tracking_target WHERE store = 'apple' ORDER BY 1, 2`;
+  const before = await q(targets);
+  const play = await readFile(new URL('../db/play.sql', import.meta.url), 'utf8');
+  await m.db.pool.query(play);
+  await m.db.pool.query(play);
+  assert.deepEqual(await q(targets), before);
+
+  // Code written before Milestone 11 inserts Apple rows with the Apple id only.
+  const [dev] = await q(`INSERT INTO developer (apple_developer_id, name, first_seen_at)
+                         VALUES ('m11-dev', 'Old dev', now()) RETURNING store, store_developer_id`);
+  assert.deepEqual(dev, { store: 'apple', store_developer_id: 'm11-dev' });
+  const [app] = await q(`INSERT INTO app (apple_app_id, first_seen_at, last_seen_at)
+                         VALUES ('m11-app', now(), now()) RETURNING store, store_app_id`);
+  assert.deepEqual(app, { store: 'apple', store_app_id: 'm11-app' });
+
+  // A Play app never carries an Apple id, and Play categories stay in their range.
+  await assert.rejects(q(`INSERT INTO app (store, store_app_id, apple_app_id, first_seen_at, last_seen_at)
+                          VALUES ('play', 'com.m11.x', '1', now(), now())`), /app_store_check/);
+  await assert.rejects(q(`INSERT INTO genre (id, name) VALUES (900500, 'Not Apple')`), /genre_play_range_check/);
 });

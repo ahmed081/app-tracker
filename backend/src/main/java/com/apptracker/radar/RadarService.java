@@ -80,8 +80,8 @@ public class RadarService {
     static final int KEYWORD_MAX = 40;
     static final int KEYWORDS_MAX = 20;
 
-    private record Key(String country, Integer genreId, String window, boolean hideKnown, boolean showDismissed,
-                       int minScore) {
+    private record Key(String store, String country, Integer genreId, String window, boolean hideKnown,
+                       boolean showDismissed, int minScore) {
     }
 
     private record Cached(Instant at, RadarResponse response) {
@@ -102,7 +102,8 @@ public class RadarService {
 
     // ------------------------------------------------------------------ reads
 
-    public RadarResponse radar(String country, Integer genreId, String window, boolean hideKnown,
+    /** @param store "apple" or "play": the Radar of one part of the site; themes are shared. */
+    public RadarResponse radar(String store, String country, Integer genreId, String window, boolean hideKnown,
                                boolean showDismissed, int minScore) {
         Map<String, String> errors = new LinkedHashMap<>();
         String c = country == null ? "" : country.trim().toLowerCase(Locale.ROOT);
@@ -113,7 +114,7 @@ public class RadarService {
         if (minScore < 0 || minScore > MAX_SCORE) errors.put("minScore", "Must be between 0 and " + MAX_SCORE);
         if (!errors.isEmpty()) throw new ValidationException(errors);
 
-        Key key = new Key(c, genreId, w, hideKnown, showDismissed, minScore);
+        Key key = new Key(store, c, genreId, w, hideKnown, showDismissed, minScore);
         Instant now = clock.instant();
         Cached hit = cache.get(key);
         if (hit != null && now.isBefore(hit.at().plus(CACHE_FOR))) return hit.response();
@@ -130,9 +131,9 @@ public class RadarService {
         Instant followersFrom = periodStart.minus(Duration.ofDays(Clusters.FOLLOWER_EXTRA_DAYS));
         List<String> notes = new ArrayList<>();
 
-        List<String> enabledCountries = repo.enabledCountries();
+        List<String> enabledCountries = repo.enabledCountries(k.store());
         if (enabledCountries.size() <= 1) notes.add("ONLY_ONE_COUNTRY");
-        List<ScopeChart> charts = repo.scopeCharts(k.country(), k.genreId(), periodStart).stream()
+        List<ScopeChart> charts = repo.scopeCharts(k.store(), k.country(), k.genreId(), periodStart).stream()
                 .filter(ch -> ch.firstValid() != null).toList();
         if (charts.isEmpty()) {
             notes.add("NO_CHARTS");
@@ -164,7 +165,7 @@ public class RadarService {
         categoryNames.add("Games");
         Words words = new Words(categoryNames);
         Set<Long> dismissed = repo.dismissed();
-        Instant trackerStart = repo.trackerStart().orElse(dataSince);
+        Instant trackerStart = repo.trackerStart(k.store()).orElse(dataSince);
 
         // Each app's move in each chart of the scope, and its best chart now.
         Map<Long, Map<Long, Move>> moves = new HashMap<>();
@@ -210,7 +211,7 @@ public class RadarService {
         Set<Long> originators = clusters.stream().map(Cluster::originatorId).collect(Collectors.toSet());
 
         // Where every app ranks now, in every enabled country.
-        List<ChartRank> latest = repo.latestRanks(RadarScorer.WARM_UP);
+        List<ChartRank> latest = repo.latestRanks(k.store(), RadarScorer.WARM_UP);
         Map<Long, Set<String>> countriesOf = new HashMap<>();
         latest.forEach(r -> countriesOf.computeIfAbsent(r.appId(), x -> new TreeSet<>()).add(r.country()));
 
@@ -475,11 +476,12 @@ public class RadarService {
     // ------------------------------------------------------------- dismissals
 
     public Dismissal dismiss(DismissRequest in) {
-        if (in.appleAppId() == null || in.appleAppId().isBlank()) throw new ValidationException("appleAppId", "Required");
-        long appId = repo.appId(in.appleAppId().trim()).orElseThrow(() -> new NotFoundException("No app " + in.appleAppId()));
+        String id = in.appId();
+        if (id == null) throw new ValidationException(in.storeAppId() != null ? "storeAppId" : "appleAppId", "Required");
+        long appId = repo.appId(id).orElseThrow(() -> new NotFoundException("No app " + id));
         boolean active = !Boolean.FALSE.equals(in.active());
         repo.setDismissed(appId, active);
         cache.clear();
-        return new Dismissal(in.appleAppId().trim(), active);
+        return new Dismissal(id, active);
     }
 }

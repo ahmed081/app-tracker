@@ -1,0 +1,101 @@
+{
+  "title": "Tongits Go - Pusoy, Super Ace",
+  "description": "Happy 8th Anniversary, Tongits Go! Celebrate 8 Years at the Table with all-new gameplay and exciting new features. Team up, play together, and make this anniversary unforgettable!\n \n*Your 8th Anniversary Adventure in Tongits Go*\nPlay Tongits, Slots, and other games to get dice, then team up and set ",
+  "descriptionHTML": "Happy 8th Anniversary, Tongits Go! Celebrate 8 Years at the Table with all-new gameplay and exciting new features. Team up, play together, and make this anniversary unforgettable!<br> <br>*Your 8th Anniversary Adventure in Tongits Go*<br>Play Tongits, Slots, and other games to get dice, then team up",
+  "summary": "Celebrate 8 years of Tongits Go! Team up, roll dice, and explore new maps!",
+  "installs": "10,000,000+",
+  "minInstalls": 10000000,
+  "maxInstalls": 44982183,
+  "score": 4.578316,
+  "scoreText": "4.6",
+  "ratings": 595157,
+  "reviews": 211573,
+  "histogram": {
+    "1": 39354,
+    "2": 9043,
+    "3": 18308,
+    "4": 29796,
+    "5": 498651
+  },
+  "price": 0,
+  "free": true,
+  "currency": "PHP",
+  "priceText": "Free",
+  "available": true,
+  "offersIAP": true,
+  "IAPRange": "₱3.00 - ₱9,999.00 per item",
+  "androidVersion": "6.0",
+  "androidVersionText": "6.0",
+  "androidMaxVersion": "VARY",
+  "developer": "Playjoy",
+  "developerId": "Playjoy",
+  "developerWebsite": "https://tongitsgo.com",
+  "privacyPolicy": "https://tongitsgo.com/PrivacyPolicy.html",
+  "developerInternalID": "Playjoy",
+  "genre": "Casino",
+  "genreId": "GAME_CASINO",
+  "categories": [
+    {
+      "name": "Casino",
+      "id": "GAME_CASINO"
+    },
+    {
+      "name": "Table",
+      "id": null
+    },
+    {
+      "name": "Poker",
+      "id": null
+    },
+    {
+      "name": "Multiplayer",
+      "id": null
+    },
+    {
+      "name": "Competitive multiplayer",
+      "id": null
+    },
+    {
+      "name": "Single player",
+      "id": null
+    },
+    {
+      "name": "Stylized",
+      "id": null
+    },
+    {
+      "name": "Miscellaneous",
+      "id": null
+    },
+    {
+      "name": "Cards",
+      "id": null
+    },
+    {
+      "name": "Competitive",
+      "id": null
+    }
+  ],
+  "icon": "https://play-lh.googleusercontent.com/Gyvj4t9PLAFt7nwBv2G5kJU3Mt4kdp7eXK60i2Hujo5Af5Z8kBuwOrUjNK3_2unNs00rcUFkTbRQ2hU0EXtWnQ",
+  "headerImage": "https://play-lh.googleusercontent.com/dyU9dg72NAvMg0R65hZRbDKzEqFd7X-sYka2o9MZgLdtHFipZo4JzuUW1a4lAfwFkufdGV4WT0qWaSljLl7o8Q",
+  "screenshots": [
+    "https://play-lh.googleusercontent.com/rryARVSckt7TEHCcIaMaF3-a1dOvB_k-wSJdSIOGe8Ia1gg5drKxduc9vbSYRND8oS83LGUh10TKuokmBRJS7w",
+    "https://play-lh.googleusercontent.com/Rz8vS5Au8zOTgwGUtFtXMPqHH3d7G2wHQ9KyqeEBOM_BQw8v-Viw-psbY7oXgqLfX77oEADf0TKxY1V-bu-G9w",
+    "https://play-lh.googleusercontent.com/okUR60ia2roGN0jK6kMsjh4G2lM-unzTiptyyCd7unnpyk3zevtF4OVe4j2R3mjGfeGJxrc4Wk8Cr6iCkB7w"
+  ],
+  "video": "https://www.youtube.com/embed/RYbzoFaeQ-M?vq=large&rel=0&autohide=1&showinfo=0",
+  "videoImage": "https://play-lh.googleusercontent.com/dyU9dg72NAvMg0R65hZRbDKzEqFd7X-sYka2o9MZgLdtHFipZo4JzuUW1a4lAfwFkufdGV4WT0qWaSljLl7o8Q",
+  "previewVideo": "https://play-games.googleusercontent.com/vp/mp4/1280x720/RYbzoFaeQ-M.mp4",
+  "contentRating": "Rated for 18+",
+  "contentRatingDescription": "Simulated Gambling",
+  "adSupported": true,
+  "released": "Nov 16, 2018",
+  "updated": 1794558277000,
+  "version": "9.11.01",
+  "recentChanges": "New VIP card-game tournament: Water Survival. Compete, survive and claim victory!<br>New TigerRun mini-game to enjoy while waiting at card tables.<br>Promoter Rating System optimized.<br>Group feedback system optimized.<br>Game performance improved and bugs fixed.",
+  "preregister": false,
+  "earlyAccessEnabled": false,
+  "isAvailableInPlayPass": false,
+  "appId": "com.tongitsgo.play",
+  "url": "https://play.google.com/store/apps/details?id=com.tongitsgo.play&hl=en&gl=ph"
+}

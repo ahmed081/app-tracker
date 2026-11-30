@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useStorePaths } from '@/features/store/useStore';
 import { BookmarkPlus, Check } from 'lucide-react';
 import type { RadarWord } from '@/api/radarTypes';
 import { themeFromWord } from '@/domain/radar';
@@ -13,6 +14,7 @@ import { Button } from '@/components/ui/Button';
  * and the apps as small icons. "Save as theme" turns it into a known theme.
  */
 export function WordRow({ word, canSave = true }: { word: RadarWord; canSave?: boolean }) {
+  const paths = useStorePaths();
   const { t } = useTranslation();
   const f = useFormat();
   const save = useMutation('createTheme', `theme:word:${word.word}`);
@@ -33,9 +35,9 @@ export function WordRow({ word, canSave = true }: { word: RadarWord; canSave?: b
       </div>
       <ul aria-label={t('radar.wordApps', { word: word.word })} className="flex flex-wrap items-center gap-1.5">
         {word.apps.map((a) => (
-          <li key={a.appleAppId}>
-            <Link to={`/apps/${a.appleAppId}`} title={a.name} aria-label={a.name} className="block rounded-[9px] hover:opacity-80">
-              <AppIcon name={a.name} url={a.iconUrl} seed={a.appleAppId} size={28} />
+          <li key={a.storeAppId}>
+            <Link to={paths.app(a.storeAppId)} title={a.name} aria-label={a.name} className="block rounded-[9px] hover:opacity-80">
+              <AppIcon name={a.name} url={a.iconUrl} seed={a.storeAppId} size={28} />
             </Link>
           </li>
         ))}

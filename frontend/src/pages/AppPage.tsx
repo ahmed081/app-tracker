@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, ExternalLink, Star } from 'lucide-react';
 import type { AppResponse, Chart, ChartPerformance, CountryListing, EventRow, VersionsResponse } from '@/api/types';
-import { chartPath, parseChartKey } from '@/domain/charts';
+import { parseChartKey } from '@/domain/charts';
+import { storeOfAppId, storePath } from '@/domain/stores';
+import { useStore, useStorePaths } from '@/features/store/useStore';
+import { StoreMark } from '@/components/app/StoreMark';
 import { KEY_CHANGE_TYPES, summarize } from '@/domain/history';
 import { DISPLAY_DEPTH, tierOf } from '@/domain/rank';
 import { useResource } from '@/features/remote/useResource';
@@ -22,12 +25,17 @@ import { cn } from '@/components/ui/cn';
 
 const RANGES = ['24h', '7d', '30d', '3m', '1y', 'all'] as const;
 type Range = (typeof RANGES)[number];
-const NO_PARAMS = {} as Record<string, never>;
 
 export function AppPage() {
   const { t } = useTranslation();
-  const { appleAppId = '' } = useParams();
-  const app = useResource('app', { appleAppId });
+  const { appId = '' } = useParams();
+  const store = useStore();
+  const { pathname, search } = useLocation();
+  const idStore = storeOfAppId(appId);
+  const wrongPart = idStore != null && idStore !== store;
+  const app = useResource('app', wrongPart ? null : { appId });
+  // An app lives in one part only: a Play package name under /app-store/ goes to /google-play/.
+  if (wrongPart) return <Navigate to={storePath(idStore, pathname.split('/').slice(2).join('/').replace(/^/, '/')) + search} replace />;
   if (app.isLoading) return <AppPageSkeleton />;
   if (app.error && !app.data) {
     return app.error.status === 404
@@ -41,7 +49,8 @@ function AppDetails({ app }: { app: AppResponse }) {
   const { t } = useTranslation();
   const f = useFormat();
   const [params, setParams] = useSearchParams();
-  const charts = useResource('charts', NO_PARAMS);
+  const paths = useStorePaths();
+  const charts = useResource('charts', useMemo(() => ({ store: app.store }), [app.store]));
 
   // The chart in view: ?chart=… if the app is in it, otherwise its best current chart.
   const perf = app.charts.find((c) => c.chart === params.get('chart')) ?? app.charts[0];
@@ -49,7 +58,7 @@ function AppDetails({ app }: { app: AppResponse }) {
   const chart = charts.data?.find((c) => c.key === perf?.chart);
   const ref = perf ? parseChartKey(perf.chart) : null;
   const listing = app.listings.find((l) => l.country === ref?.country) ?? app.listings[0];
-  const name = listing?.name ?? app.appleAppId;
+  const name = listing?.name ?? app.storeAppId;
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -57,14 +66,14 @@ function AppDetails({ app }: { app: AppResponse }) {
     setParams(next, { replace: true });
   };
 
-  const events = useResource('appEvents', { appleAppId: app.appleAppId, range: '1y', minImportance: 2 });
-  const versions = useResource('appVersions', { appleAppId: app.appleAppId });
+  const events = useResource('appEvents', { appId: app.storeAppId, range: '1y', minImportance: 2 });
+  const versions = useResource('appVersions', { appId: app.storeAppId });
   const chartEvents = useMemo(() => (events.data ?? []).filter((e) => e.chart === perf?.chart), [events.data, perf?.chart]);
 
   return (
     <div className="space-y-6">
       {perf && (
-        <Link to={chartPath(perf.chart)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 hover:text-felt">
+        <Link to={paths.chart(perf.chart)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 hover:text-felt">
           <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />{t('app.backToRanking')}
         </Link>
       )}
@@ -82,7 +91,7 @@ function AppDetails({ app }: { app: AppResponse }) {
         <section aria-labelledby="ranking-heading"
           className="grid overflow-hidden rounded-xl border border-line bg-surface lg:grid-cols-[17rem_minmax(0,1fr)]">
           <RankHero perf={perf} />
-          <HistoryPanel appleAppId={app.appleAppId} perf={perf} range={range} onRange={(r) => setParam('range', r)}
+          <HistoryPanel appId={app.storeAppId} perf={perf} range={range} onRange={(r) => setParam('range', r)}
             events={chartEvents} versions={versions.data} country={ref?.country} />
         </section>
       ) : <EmptyState>{t('app.notTracked')}</EmptyState>}
@@ -97,7 +106,7 @@ function AppDetails({ app }: { app: AppResponse }) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <RatingsPanel appleAppId={app.appleAppId} listing={listing} />
+        <RatingsPanel appId={app.storeAppId} listing={listing} />
         <VersionsPanel data={versions.data} country={ref?.country} loading={versions.isLoading} />
       </div>
 
@@ -116,7 +125,7 @@ function IdentityHeader({ app, listing, name, perf, chart }: {
   const ref = perf ? parseChartKey(perf.chart) : null;
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
-      <AppIcon name={name} url={listing?.iconUrl} seed={app.appleAppId} size={76} />
+      <AppIcon name={name} url={listing?.iconUrl} seed={app.storeAppId} size={76} />
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -130,23 +139,28 @@ function IdentityHeader({ app, listing, name, perf, chart }: {
                   <span className="text-ink-3">{t('app.ratingsCount', { count: listing.ratingCount ?? 0, value: f.compact(listing.ratingCount) })}</span>
                 </span>
               )}
+              {listing?.installsMin != null && <span className="tnum">{t('app.installs', { value: f.compact(listing.installsMin) })}</span>}
               {listing?.version && <span>{t('app.version', { version: listing.version })}</span>}
               {listing?.ageRating && <span className="rounded border border-line px-1.5 text-[12px]">{listing.ageRating}</span>}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <FollowMenu appleAppId={app.appleAppId} chartKey={perf?.chart ?? null}
+            <FollowMenu storeAppId={app.storeAppId} chartKey={perf?.chart ?? null}
               chartLabel={ref ? `${f.country(ref.country)} · ${f.genre(ref.genreId, chart?.genreName ?? String(ref.genreId))} · ${f.chartType(ref.type)}` : ''} />
             {listing?.storeUrl && (
               <a href={listing.storeUrl} target="_blank" rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink hover:border-line-strong">
-                {t('app.openInStore')}<ExternalLink aria-hidden className="size-3.5" />
+                {t(`app.openIn.${app.store}`)}<ExternalLink aria-hidden className="size-3.5" />
               </a>
             )}
           </div>
         </div>
         {ref && (
           <dl className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+            <div className="flex items-center gap-1.5">
+              <dt className="sr-only">{t('store.label')}</dt>
+              <dd className="rounded-md border border-line px-1.5 py-0.5 text-[12px] font-medium text-ink-2"><StoreMark store={app.store} /></dd>
+            </div>
             <div className="flex items-center gap-1.5">
               <dt className="text-ink-3">{t('context.country')}</dt>
               <dd className="font-medium text-ink"><span aria-hidden>{flag(ref.country)}</span> {f.country(ref.country)}</dd>
@@ -238,13 +252,13 @@ function RankHero({ perf }: { perf: ChartPerformance }) {
   );
 }
 
-function HistoryPanel({ appleAppId, perf, range, onRange, events, versions, country }: {
-  appleAppId: string; perf: ChartPerformance; range: Range; onRange: (r: Range) => void;
+function HistoryPanel({ appId, perf, range, onRange, events, versions, country }: {
+  appId: string; perf: ChartPerformance; range: Range; onRange: (r: Range) => void;
   events: EventRow[]; versions: VersionsResponse | undefined; country: string | undefined;
 }) {
   const { t } = useTranslation();
   const f = useFormat();
-  const history = useResource('appHistory', { appleAppId, chartKey: perf.chart, range });
+  const history = useResource('appHistory', { appId, chartKey: perf.chart, range });
   const points = history.data?.points ?? [];
   const summary = summarize(points);
 
@@ -357,10 +371,10 @@ function PerformancePanel({ perf }: { perf: ChartPerformance }) {
   );
 }
 
-function RatingsPanel({ appleAppId, listing }: { appleAppId: string; listing: CountryListing | undefined }) {
+function RatingsPanel({ appId, listing }: { appId: string; listing: CountryListing | undefined }) {
   const { t } = useTranslation();
   const f = useFormat();
-  const ratings = useResource('appRatings', { appleAppId, range: '90d' });
+  const ratings = useResource('appRatings', { appId, range: '90d' });
   const series = (ratings.data ?? []).filter((r) => r.country === listing?.country && r.ratingCount != null);
   const first = series[0];
   const last = series[series.length - 1];
@@ -410,8 +424,10 @@ function AboutPanel({ app, listing }: { app: AppResponse; listing: CountryListin
     [t('app.size'), f.bytes(listing.sizeBytes)],
     [t('app.languages'), listing.languages ?? '—'],
     [t('app.price'), listing.price === 0 ? t('app.free') : listing.price != null ? `${f.number(listing.price)} ${listing.currency ?? ''}` : '—'],
-    [t('app.bundleId'), app.bundleId ?? '—'],
-    [t('app.appleId'), app.appleAppId],
+    ...(app.store === 'play'
+      ? [[t('app.installsLabel'), listing.installsMin != null ? t('app.installs', { value: f.number(listing.installsMin) }) : '—'],
+        [t('app.packageName'), app.storeAppId]]
+      : [[t('app.bundleId'), app.bundleId ?? '—'], [t('app.appleId'), app.storeAppId]]),
   ];
   return (
     <Panel title={t('app.about')}>

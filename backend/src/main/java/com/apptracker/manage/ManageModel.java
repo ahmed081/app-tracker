@@ -11,7 +11,12 @@ public final class ManageModel {
 
     // ------------------------------------------------------------- countries
 
-    /** @param activeCharts charts collected in this country right now */
+    /**
+     * A country of the shared list, seen from one store (?store=).
+     *
+     * @param enabled      the store's own switch (Apple: country.enabled; Google Play: store_country)
+     * @param activeCharts the store's charts collected in this country right now
+     */
     public record Country(String code, String name, boolean enabled, int activeCharts) {
     }
 
@@ -23,8 +28,13 @@ public final class ManageModel {
 
     // ---------------------------------------------------------------- genres
 
-    /** @param availableOnApple set by the collector's genre sync, never by the Settings menu */
-    public record Genre(int id, String name, Integer parentId, boolean enabled, boolean availableOnApple) {
+    /**
+     * @param availableOnApple set by the collector's genre sync, never by the Settings menu (always true for Play)
+     * @param store            "apple" or "play"
+     * @param code             Google Play's category code, e.g. GAME_CASINO (null for Apple)
+     */
+    public record Genre(int id, String name, Integer parentId, boolean enabled, boolean availableOnApple,
+                        String store, String code) {
     }
 
     public record GenreUpdate(Boolean enabled) {
@@ -98,13 +108,24 @@ public final class ManageModel {
 
     // ---------------------------------------------------------------- status
 
+    /**
+     * One store's health (?store=), plus a one-line summary of the other store,
+     * so a Google Play outage is visible from the App Store part and vice versa.
+     */
     public record Status(
             Instant now,
             boolean adminKeyRequired,
             Collector collector,
             Events events,
             Rebuild rebuild,
-            List<ChartStatus> charts) {
+            List<ChartStatus> charts,
+            String store,
+            StoreHealth otherStore) {
+    }
+
+    /** @param failedLast24h FAILED readings in the last 24 hours */
+    public record StoreHealth(String store, int activeCharts, int delayedCharts, int failedLast24h,
+                              Instant lastValidReadingAt) {
     }
 
     /**
@@ -118,7 +139,7 @@ public final class ManageModel {
     public record Events(int pendingSnapshots, Instant lastProcessedAt) {
     }
 
-    /** The "recompute all events" job, which runs in the background. */
+    /** The "recompute all events" job for one store's charts, which runs in the background. */
     public record Rebuild(
             boolean running,
             Instant startedAt,
@@ -126,10 +147,11 @@ public final class ManageModel {
             int chartsDone,
             int chartsTotal,
             int snapshotsProcessed,
-            String error) {
+            String error,
+            String store) {
 
         static Rebuild idle() {
-            return new Rebuild(false, null, null, 0, 0, 0, null);
+            return new Rebuild(false, null, null, 0, 0, 0, null, null);
         }
     }
 

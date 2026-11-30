@@ -1,10 +1,13 @@
-// Fetch a chart from Apple, archive the response in raw_reading, then
-// ingest it into history. Also used to import a saved JSON file.
+// Fetch a chart from its store (Apple or Google Play), archive the response
+// in raw_reading, then ingest it into history. Also used to import a saved
+// JSON file.
 
 import { readFile } from 'node:fs/promises';
 import { pool } from './db.js';
 import { config } from './config.js';
 import { SOURCE, buildFeedUrl } from './apple/feed.js';
+import { SOURCE as PLAY_SOURCE, describeList, createPlayClient } from './play/client.js';
+import { collectPlayDetails } from './play/details.js';
 import { sleep } from './apple/http.js';
 import { syncCharts, dueCharts, findChartBySpec } from './charts.js';
 import { ingestRawReading } from './ingest.js';
@@ -38,20 +41,35 @@ export async function storeRawReading({ chartId, slot, collectedAt, source, url,
   return rows[0]?.id ?? null;
 }
 
-/** Collect one chart for its current slot. */
-export async function collectChart(chart, { http, now = new Date(), log = console.log }) {
-  const slot = chart.slot ?? slotStart(now, chart.interval_minutes);
+/** Fetch one chart from its store. Never throws: returns { source, url, response }. */
+async function fetchChart(chart, { http, play }) {
+  if (chart.store === 'play') {
+    const request = {
+      chartType: chart.chart_type,
+      category: chart.genre_code,
+      countryCode: chart.country_code,
+      depth: chart.depth,
+    };
+    const { url } = describeList(request);
+    return { source: PLAY_SOURCE, url, response: await play.list(request) };
+  }
   const url = buildFeedUrl({
     countryCode: chart.country_code,
     chartType: chart.chart_type,
     genreId: chart.genre_id,
     depth: chart.depth,
   });
+  return { source: SOURCE, url, response: await http.getText(url) };
+}
+
+/** Collect one chart for its current slot. */
+export async function collectChart(chart, { http, play, now = new Date(), log = console.log }) {
+  const slot = chart.slot ?? slotStart(now, chart.interval_minutes);
 
   await pool.query(`UPDATE chart SET last_attempt_at = $2 WHERE id = $1`, [chart.id, now]);
-  const response = await http.getText(url);
+  const { source, url, response } = await fetchChart(chart, { http, play });
   const rawId = await storeRawReading({
-    chartId: chart.id, slot, collectedAt: new Date(), source: SOURCE, url, response,
+    chartId: chart.id, slot, collectedAt: new Date(), source, url, response,
   });
   if (rawId === null) {
     log(`collect ${chart.chart_key} slot=${slot.toISOString()} already collected, nothing stored`);
@@ -68,19 +86,32 @@ export async function collectChart(chart, { http, now = new Date(), log = consol
   return { rawId, ...result };
 }
 
-/** One scheduler pass: sync charts from config, then collect every due chart. */
-export async function collectDue({ http, now = new Date(), jitter = true, log = console.log }) {
+/**
+ * One scheduler pass: sync charts from config, then collect every due chart
+ * (Apple first), then fetch a few Play app details. `store` limits the pass
+ * to one store ('apple' or 'play').
+ */
+export async function collectDue({ http, play = null, store = null, now = new Date(), jitter = true, log = console.log }) {
   await syncCharts();
-  const due = await dueCharts(now, config.scheduler.retryAfterMinutes);
+  const due = await dueCharts(now, { store });
   const results = [];
   for (const chart of due) {
-    if (jitter && config.scheduler.jitterMaxSeconds > 0) {
+    // The scheduler's jitter spreads Apple's requests; Play has its own throttle.
+    if (jitter && chart.store === 'apple' && config.scheduler.jitterMaxSeconds > 0) {
       await sleep(Math.random() * config.scheduler.jitterMaxSeconds * 1000);
     }
     try {
-      results.push(await collectChart(chart, { http, now, log }));
+      if (chart.store === 'play') play ??= createPlayClient();
+      results.push(await collectChart(chart, { http, play, now, log }));
     } catch (err) {
       log(`collect ${chart.chart_key} error: ${err.message}`);
+    }
+  }
+  if (store === null || store === 'play') {
+    try {
+      await collectPlayDetails({ play: () => (play ??= createPlayClient()), now, log });
+    } catch (err) {
+      log(`play details error: ${err.message}`);
     }
   }
   return results;

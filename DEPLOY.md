@@ -179,6 +179,8 @@ psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/schema.sql -f collector/db/seed.sq
 psql "$DB" -v ON_ERROR_STOP=1 -v collector_password=pw-c -f collector/db/create-user.sql
 psql "$DB" -v ON_ERROR_STOP=1 -v backend_password=pw-b -f backend/db/create-backend-user.sql
 psql "$DB" -v ON_ERROR_STOP=1 -f backend/db/schema.sql -f backend/db/management.sql -f backend/db/watchlist.sql \n    -f backend/db/radar.sql
+# Google Play (milestone 11), after the backend's scripts:
+psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play.sql
 ```
 
 **Existing database, before deploying the watchlist** (milestone 9): run `backend/db/watchlist.sql` once as the owner. It is safe to run again. Without it, the watchlist page and the Follow buttons fail; the rest of the site keeps working.
@@ -191,6 +193,14 @@ psql "$DB" -v ON_ERROR_STOP=1 -f backend/db/watchlist.sql
 
 ```bash
 psql "$DB" -v ON_ERROR_STOP=1 -f backend/db/radar.sql
+```
+
+**Existing database, before deploying Google Play** (milestone 11): back the database up, stop the collector, run `collector/db/play.sql` once as the owner (after the backend's scripts), then deploy the new collector and backend together. The new backend reads the store columns, so it needs the script first. (A trigger in the script keeps the old collector able to add Apple apps, but stopping it is still the safe order.) The script is safe to run again. It adds the store dimension, which leaves every Apple id, chart key and switch unchanged, and seeds Google Play's game categories and country switches, all switched off. Do not switch a Play chart on before the backend's Play support (milestone 11, step 3) is deployed.
+
+```bash
+docker compose stop collector
+psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play.sql
+docker compose up -d --build collector backend
 ```
 
 This creates the tables and the starting configuration (PH Board/Card/Casino). Then point `COLLECTOR_DATABASE_URL` and `BACKEND_*` in `.env` at it. Use letters, digits, `-` and `_` only in passwords.

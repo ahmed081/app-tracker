@@ -19,6 +19,7 @@ import { RankDelta } from '@/components/ui/RankDelta';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/States';
 import { cn } from '@/components/ui/cn';
+import { usePartPreferences } from '@/features/store/useStore';
 
 const NOISE = ['0', '3', '5', '10'] as const;
 
@@ -35,7 +36,8 @@ function Ranking({ chart, charts }: { chart: Chart; charts: Chart[] }) {
   const { t } = useTranslation();
   const f = useFormat();
   const dispatch = useAppDispatch();
-  const { window: timeWindow, minPlaces } = useAppSelector((s) => s.preferences);
+  const { window: timeWindow } = usePartPreferences();
+  const minPlaces = useAppSelector((s) => s.preferences.minPlaces);
   const [view, setView] = useState<'table' | 'bump'>('table');
   // Top 25, or every rank the chart has (category charts stop at about 100; the API allows 200).
   const [limit, setLimit] = useState<25 | 200>(25);
@@ -95,7 +97,7 @@ function Ranking({ chart, charts }: { chart: Chart; charts: Chart[] }) {
         <Panel title={t('ranking.leftTitle')} description={t('ranking.leftHint', { when: f.relative(ranking.data.previousAt) })}>
           <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
             {ranking.data.leftChart.map((l) => (
-              <li key={l.app.appleAppId} className="flex items-center gap-3">
+              <li key={l.app.storeAppId} className="flex items-center gap-3">
                 <AppLabel app={l.app} chartKey={chart.key} size={32} className="flex-1" />
                 <span className="shrink-0 text-[12.5px] text-ink-2">
                   {l.currentRank != null
@@ -132,7 +134,7 @@ function RankingTable({ rows, chartKey, minPlaces, windowLabel }: { rows: Rankin
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.app.appleAppId} className={cn('border-b border-line/70 last:border-0 hover:bg-surface-2', r.rank === 25 && 'border-b-line-strong')}>
+            <tr key={r.app.storeAppId} className={cn('border-b border-line/70 last:border-0 hover:bg-surface-2', r.rank === 25 && 'border-b-line-strong')}>
               <td className="ps-5 pe-3 text-end align-middle">
                 <span className="tnum text-[17px] font-semibold text-ink">{f.number(r.rank)}</span>
               </td>
@@ -159,7 +161,7 @@ function RankingTable({ rows, chartKey, minPlaces, windowLabel }: { rows: Rankin
                 ) : '—'}
               </td>
               <td className="pe-4 align-middle">
-                <FollowButton target={{ kind: 'APP', appleAppId: r.app.appleAppId, chartKey }} name={r.app.name} />
+                <FollowButton target={{ kind: 'APP', storeAppId: r.app.storeAppId, chartKey }} name={r.app.name} />
               </td>
             </tr>
           ))}

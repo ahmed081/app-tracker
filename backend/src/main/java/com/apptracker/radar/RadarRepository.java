@@ -3,6 +3,7 @@ package com.apptracker.radar;
 import com.apptracker.radar.AbroadNotHere.ChartRank;
 import com.apptracker.radar.RadarModel.Theme;
 import com.apptracker.radar.RadarScorer.Reading;
+import com.apptracker.config.Stores;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -66,8 +67,11 @@ public class RadarRepository {
 
     // ------------------------------------------------------------------ scope
 
-    /** Active charts of the country (one category, or all with genre null) with their reading times. */
-    public List<ScopeChart> scopeCharts(String country, Integer genreId, Instant periodStart) {
+    /**
+     * Active charts of one store in the country (one category, or all with genre null), with
+     * their reading times. The country must be switched on for that store (Milestone 11).
+     */
+    public List<ScopeChart> scopeCharts(String store, String country, Integer genreId, Instant periodStart) {
         return jdbc.query("""
                 SELECT vc.id, vc.chart_key, vc.genre_id, vc.genre_name, vc.interval_minutes, vc.depth,
                        (SELECT min(slot_start) FROM snapshot s WHERE s.chart_id = vc.id AND s.status = 'VALID') AS first_valid,
@@ -75,15 +79,18 @@ public class RadarRepository {
                          WHERE s.chart_id = vc.id AND s.status = 'VALID' AND s.slot_start >= :from) AS period_first,
                        l.slot_start AS latest, l.entry_count
                 FROM v_chart vc
-                JOIN country co ON co.code = vc.country_code AND co.enabled
+                JOIN country co ON co.code = vc.country_code
+                     AND (CASE WHEN :store = 'apple' THEN co.enabled
+                        ELSE EXISTS (SELECT 1 FROM store_country sc
+                                     WHERE sc.store = :store AND sc.country_code = co.code AND sc.enabled) END)
                 LEFT JOIN LATERAL (
                     SELECT slot_start, entry_count FROM snapshot s
                     WHERE s.chart_id = vc.id AND s.status = 'VALID' ORDER BY slot_start DESC LIMIT 1) l ON true
-                WHERE vc.active AND vc.country_code = :country
+                WHERE vc.active AND vc.store = :store AND vc.country_code = :country
                   AND (CAST(:genre AS integer) IS NULL OR vc.genre_id = CAST(:genre AS integer))
                 ORDER BY vc.genre_id, vc.chart_type
                 """, new MapSqlParameterSource("country", country).addValue("genre", genreId)
-                .addValue("from", odt(periodStart)), (rs, i) -> new ScopeChart(
+                .addValue("from", odt(periodStart)).addValue("store", store), (rs, i) -> new ScopeChart(
                 rs.getLong("id"),
                 rs.getString("chart_key"),
                 rs.getInt("genre_id"),
@@ -95,14 +102,23 @@ public class RadarRepository {
                 instant(rs, "latest")));
     }
 
-    /** First VALID reading of the whole tracker. */
-    public Optional<Instant> trackerStart() {
-        return Optional.ofNullable(jdbc.query("SELECT min(slot_start) AS t FROM snapshot WHERE status = 'VALID'",
-                Map.of(), rs -> rs.next() ? instant(rs, "t") : null));
+    /** First VALID reading of the store's charts. */
+    public Optional<Instant> trackerStart(String store) {
+        return Optional.ofNullable(jdbc.query("""
+                SELECT min(s.slot_start) AS t FROM snapshot s JOIN v_chart vc ON vc.id = s.chart_id
+                WHERE s.status = 'VALID' AND vc.store = :store
+                """, Map.of("store", store), rs -> rs.next() ? instant(rs, "t") : null));
     }
 
-    public List<String> enabledCountries() {
-        return jdbc.queryForList("SELECT code FROM country WHERE enabled ORDER BY code", Map.of(), String.class);
+    /** Countries switched on for the store. */
+    public List<String> enabledCountries(String store) {
+        return jdbc.queryForList("""
+                SELECT co.code FROM country co
+                WHERE (CASE WHEN :store = 'apple' THEN co.enabled
+                        ELSE EXISTS (SELECT 1 FROM store_country sc
+                                     WHERE sc.store = :store AND sc.country_code = co.code AND sc.enabled) END)
+                ORDER BY co.code
+                """, Map.of("store", store), String.class);
     }
 
     // ---------------------------------------------------------------- rankings
@@ -137,17 +153,21 @@ public class RadarRepository {
     }
 
     /**
-     * Ranks in the latest VALID reading of every active chart of every enabled country.
-     * "since" is null when it falls within the warm-up after the chart's first reading:
-     * it would only say when tracking started.
+     * Ranks in the latest VALID reading of every active chart of the store, in every country
+     * switched on for it. "since" is null when it falls within the warm-up after the chart's
+     * first reading: it would only say when tracking started.
      */
-    public List<ChartRank> latestRanks(Duration warmUp) {
+    public List<ChartRank> latestRanks(String store, Duration warmUp) {
         return jdbc.query("""
                 WITH latest AS (
                     SELECT DISTINCT ON (s.chart_id) s.id, s.chart_id
                     FROM snapshot s
                     JOIN chart c ON c.id = s.chart_id AND c.active
-                    JOIN country co ON co.code = c.country_code AND co.enabled
+                    JOIN genre g ON g.id = c.genre_id AND g.store = :store
+                    JOIN country co ON co.code = c.country_code
+                         AND (CASE WHEN :store = 'apple' THEN co.enabled
+                        ELSE EXISTS (SELECT 1 FROM store_country sc
+                                     WHERE sc.store = :store AND sc.country_code = co.code AND sc.enabled) END)
                     WHERE s.status = 'VALID'
                     ORDER BY s.chart_id, s.slot_start DESC),
                 started AS (
@@ -162,7 +182,7 @@ public class RadarRepository {
                 JOIN ranking r ON r.snapshot_id = l.id
                 JOIN v_chart vc ON vc.id = l.chart_id
                 LEFT JOIN app_chart_state st ON st.chart_id = l.chart_id AND st.app_id = r.app_id
-                """, Map.of("warmUp", (int) warmUp.toMinutes()), (rs, i) -> new ChartRank(rs.getLong("app_id"), rs.getString("country_code"),
+                """, Map.of("warmUp", (int) warmUp.toMinutes(), "store", store), (rs, i) -> new ChartRank(rs.getLong("app_id"), rs.getString("country_code"),
                 rs.getString("chart_key"), rs.getInt("genre_id"), rs.getInt("rank"), instant(rs, "since")));
     }
 
@@ -184,7 +204,7 @@ public class RadarRepository {
         jdbc.query("""
                 SELECT a.id, a.apple_app_id, a.developer_id, d.first_seen_at AS developer_first_seen,
                        COALESCE(a.release_date, CAST(m.released_at AS date)) AS release_date,
-                       COALESCE(l.name, m.name, a.apple_app_id) AS name, l.summary
+                       COALESCE(l.name, m.name, a.store_app_id) AS name, l.summary
                 FROM app a
                 LEFT JOIN developer d ON d.id = a.developer_id
                 LEFT JOIN LATERAL (
@@ -228,9 +248,12 @@ public class RadarRepository {
         return out;
     }
 
-    public Optional<Long> appId(String appleAppId) {
-        return jdbc.query("SELECT id FROM app WHERE apple_app_id = :id", Map.of("id", appleAppId),
-                (rs, i) -> rs.getLong("id")).stream().findFirst();
+    /** An app by its store id (Apple App ID or Play package name). */
+    public Optional<Long> appId(String storeAppId) {
+        String store = Stores.ofAppId(storeAppId);
+        if (store == null) return Optional.empty();
+        return jdbc.query("SELECT id FROM app WHERE store = :store AND store_app_id = :id",
+                Map.of("store", store, "id", storeAppId), (rs, i) -> rs.getLong("id")).stream().findFirst();
     }
 
     // ------------------------------------------------------- themes, dismissals

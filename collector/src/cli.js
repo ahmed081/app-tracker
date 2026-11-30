@@ -10,7 +10,8 @@ import { createHttpClient, sleep } from './apple/http.js';
 import { syncGenres } from './genres.js';
 import { syncCharts } from './charts.js';
 import { collectDue, importFile } from './collect.js';
-import { ingestPending } from './ingest.js';
+import { ingestPending, parseBody, validate } from './ingest.js';
+import { createPlayClient, describeList } from './play/client.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const log = (msg) => console.log(`${new Date().toISOString()} ${msg}`);
@@ -23,6 +24,40 @@ async function runSqlFile(name) {
 
 // Only one collector may run at a time against the same database.
 const LOCK_KEY = 4_242_001;
+
+/** "--store play" → "play"; anything else → null (both stores). */
+function storeOption(args) {
+  const i = args.indexOf('--store');
+  if (i === -1) return null;
+  const store = args[i + 1];
+  if (store !== 'apple' && store !== 'play') throw new Error('usage: collect [--store apple|play]');
+  return store;
+}
+
+/**
+ * Canary: fetch one Play chart and print what came back. Writes nothing and
+ * needs no database. play:check [country] [category] [chartType]
+ */
+async function playCheck([countryCode = 'ph', category = 'GAME_CASINO', chartType = 'TOP_FREE']) {
+  const request = { countryCode: countryCode.toLowerCase(), category: category.toUpperCase(), chartType: chartType.toUpperCase(), depth: 200 };
+  const { url } = describeList(request);
+  const started = Date.now();
+  const response = await createPlayClient({ minIntervalMs: 0, jitterMaxMs: 0 }).list(request);
+  const ms = Date.now() - started;
+  if (!response.ok) {
+    log(`play:check ${url} FAILED in ${ms} ms: ${response.error}`);
+    process.exitCode = 1;
+    return;
+  }
+  const parsed = parseBody('play', response.body, { countryCode: request.countryCode });
+  const verdict = validate(parsed, { store: 'play' });
+  log(`play:check ${url} ${parsed.entries.length} entries in ${ms} ms, status ${verdict.status}` +
+      (verdict.reasons.length ? ` (${verdict.reasons.slice(0, 5).join(';')})` : ''));
+  for (const e of parsed.entries.slice(0, 5)) {
+    console.log(`  #${e.rank} ${e.name} (${e.storeAppId}) by ${e.developer?.name ?? '?'}`);
+  }
+  if (verdict.status !== 'VALID') process.exitCode = 1;
+}
 
 async function runForever(http) {
   const lockClient = await pool.connect();
@@ -72,6 +107,9 @@ async function main() {
     case 'db:seed':
       await runSqlFile('seed.sql');
       break;
+    case 'db:play':          // Google Play store dimension (Milestone 11)
+      await runSqlFile('play.sql');
+      break;
     case 'sync-genres': {
       const r = await syncGenres(http);
       log(`genres synced: ${r.total} total, ${r.added} new (disabled), ${r.removed} gone from Apple`);
@@ -82,15 +120,18 @@ async function main() {
       log(`charts: ${r.activated} activated/updated, ${r.deactivated} deactivated`);
       break;
     }
-    case 'collect':          // one pass now, without jitter
-      await collectDue({ http, jitter: false, log });
+    case 'collect':          // one pass now, without jitter: collect [--store apple|play]
+      await collectDue({ http, store: storeOption(args), jitter: false, log });
+      break;
+    case 'play:check':       // play:check [country] [category] [chartType]; writes nothing
+      await playCheck(args);
       break;
     case 'ingest':           // (re)process every unprocessed raw reading
       await ingestPending({ log });
       break;
     case 'import': {         // import <file> <country:genre:type> [slot ISO time]
       const [file, spec, slot] = args;
-      if (!file || !spec) throw new Error('usage: import <file.json> <ph:7006:TOP_FREE> [2026-10-19T10:00:00Z]');
+      if (!file || !spec) throw new Error('usage: import <file.json> <ph:7006:TOP_FREE|ph:900006:TOP_FREE> [2026-10-19T10:00:00Z]');
       await importFile(file, spec, slot, { log });
       break;
     }
@@ -98,7 +139,7 @@ async function main() {
       await runForever(http);
       break;
     default:
-      console.log('commands: db:schema | db:seed | sync-genres | sync-charts | collect | ingest | import | run');
+      console.log('commands: db:schema | db:seed | db:play | sync-genres | sync-charts | collect [--store apple|play] | ingest | import | play:check | run');
       process.exitCode = command ? 1 : 0;
   }
 }

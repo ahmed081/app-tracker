@@ -2,6 +2,7 @@ package com.apptracker.manage;
 
 import com.apptracker.api.NotFoundException;
 import com.apptracker.config.AppProperties;
+import com.apptracker.config.Stores;
 import com.apptracker.manage.ManageModel.CategoryUpdate;
 import com.apptracker.manage.ManageModel.Country;
 import com.apptracker.manage.ManageModel.CountryCreate;
@@ -28,7 +29,8 @@ import java.util.regex.Pattern;
 /**
  * The Settings menu: validates every change before it reaches the database.
  * The collector re-reads the configuration every minute, so changes apply
- * within a minute without a restart.
+ * within a minute without a restart. Countries, categories, tracking, rules
+ * and status are per store (Milestone 11); {@code store} is "apple" or "play".
  */
 @Service
 public class ManageService {
@@ -52,28 +54,33 @@ public class ManageService {
 
     // ------------------------------------------------------------- countries
 
-    public List<Country> countries() {
-        return repo.countries();
+    public List<Country> countries(String store) {
+        return repo.countries(store);
     }
 
-    public Country addCountry(CountryCreate in) {
+    /** Country codes of the shared list. */
+    private Set<String> knownCountries() {
+        return Set.copyOf(repo.countries(Stores.APPLE).stream().map(Country::code).toList());
+    }
+
+    public Country addCountry(String store, CountryCreate in) {
         Map<String, String> errors = new LinkedHashMap<>();
         String code = in.code() == null ? "" : in.code().trim().toLowerCase();
         if (!COUNTRY_CODE.matcher(code).matches()) errors.put("code", "Two letters, e.g. ph");
         String name = checkName(in.name(), errors);
         if (!errors.isEmpty()) throw new ValidationException(errors);
-        if (!repo.insertCountry(code, name, Boolean.TRUE.equals(in.enabled()))) {
+        if (!repo.insertCountry(store, code, name, Boolean.TRUE.equals(in.enabled()))) {
             throw new ConflictException("Country " + code + " already exists");
         }
-        return repo.country(code).orElseThrow();
+        return repo.country(store, code).orElseThrow();
     }
 
-    public Country updateCountry(String code, CountryUpdate in) {
+    public Country updateCountry(String store, String code, CountryUpdate in) {
         Map<String, String> errors = new LinkedHashMap<>();
         String name = in.name() == null ? null : checkName(in.name(), errors);
         if (!errors.isEmpty()) throw new ValidationException(errors);
-        if (!repo.updateCountry(code, name, in.enabled())) throw new NotFoundException("No country " + code);
-        return repo.country(code).orElseThrow();
+        if (!repo.updateCountry(store, code, name, in.enabled())) throw new NotFoundException("No country " + code);
+        return repo.country(store, code).orElseThrow();
     }
 
     private static String checkName(String raw, Map<String, String> errors) {
@@ -84,8 +91,8 @@ public class ManageService {
 
     // ---------------------------------------------------------------- genres
 
-    public List<Genre> genres() {
-        return repo.genres();
+    public List<Genre> genres(String store) {
+        return repo.genres(store);
     }
 
     public Genre updateGenre(int id, Boolean enabled) {
@@ -96,8 +103,8 @@ public class ManageService {
 
     // -------------------------------------------------------------- tracking
 
-    public List<Tracking> trackings() {
-        return repo.trackings();
+    public List<Tracking> trackings(String store) {
+        return repo.trackings(store);
     }
 
     @Transactional
@@ -115,7 +122,7 @@ public class ManageService {
         int interval = in.intervalMinutes() == null ? 720 : in.intervalMinutes();
         checkTuning(depth, interval, errors);
         List<String> countries = in.countries() == null ? List.of() : in.countries();
-        Set<String> known = Set.copyOf(repo.countries().stream().map(Country::code).toList());
+        Set<String> known = knownCountries();
         List<String> unknown = countries.stream().filter(c -> !known.contains(c)).toList();
         if (!unknown.isEmpty()) errors.put("countries", "Unknown countries " + unknown);
         if (!errors.isEmpty()) throw new ValidationException(errors);
@@ -140,7 +147,7 @@ public class ManageService {
     public Tracking setTrackingCountry(long id, String country, Boolean active) {
         if (active == null) throw new ValidationException("active", "Required");
         if (repo.tracking(id).isEmpty()) throw new NotFoundException("No tracking " + id);
-        if (repo.country(country).isEmpty()) throw new NotFoundException("No country " + country);
+        if (!knownCountries().contains(country)) throw new NotFoundException("No country " + country);
         repo.setTrackingCountry(id, country, active);
         return repo.tracking(id).orElseThrow();
     }
@@ -155,7 +162,7 @@ public class ManageService {
     @Transactional
     public List<Tracking> saveCategory(int genreId, CategoryUpdate in) {
         Genre genre = repo.genre(genreId).orElseThrow(() -> new NotFoundException("No category " + genreId));
-        List<Tracking> rows = categoryRows(genreId);
+        List<Tracking> rows = categoryRows(genre);
         Map<String, String> errors = new LinkedHashMap<>();
         List<String> types = in.chartTypes();
         if (types != null && !CHART_TYPES.containsAll(types)) errors.put("chartTypes", "Among " + CHART_TYPES);
@@ -167,7 +174,7 @@ public class ManageService {
         checkTuning(depth, interval, errors);
         boolean allCountries = in.allCountries() != null ? in.allCountries() : first != null && first.allCountries();
         if (in.countries() != null) {
-            Set<String> known = Set.copyOf(repo.countries().stream().map(Country::code).toList());
+            Set<String> known = knownCountries();
             List<String> unknown = in.countries().stream().filter(c -> !known.contains(c)).toList();
             if (!unknown.isEmpty()) errors.put("countries", "Unknown countries " + unknown);
         }
@@ -204,11 +211,11 @@ public class ManageService {
                 }
             }
         }
-        return categoryRows(genreId);
+        return categoryRows(genre);
     }
 
-    private List<Tracking> categoryRows(int genreId) {
-        return repo.trackings().stream().filter(t -> t.genreId() == genreId).toList();
+    private List<Tracking> categoryRows(Genre genre) {
+        return repo.trackings(genre.store()).stream().filter(t -> t.genreId() == genre.id()).toList();
     }
 
     /** Same limits as the database CHECKs. */
@@ -219,31 +226,32 @@ public class ManageService {
 
     // ----------------------------------------------------------------- rules
 
-    public Rules rules() {
+    public Rules rules(String store) {
         EventRules defaults = EventRules.of(rules.defaults());
-        return rules.saved()
+        return rules.saved(store)
                 .map(s -> new Rules(s.rules(), defaults, true, s.updatedAt(), EventRules.TIER_CHOICES))
                 .orElse(new Rules(defaults, defaults, false, null, EventRules.TIER_CHOICES));
     }
 
     /** New rules apply to the next snapshots; recompute to apply them to the past. */
-    public Rules saveRules(EventRules in) {
+    public Rules saveRules(String store, EventRules in) {
         if (in == null) throw new ValidationException("rules", "Required");
         Map<String, String> errors = in.validate();
         if (!errors.isEmpty()) throw new ValidationException(errors);
-        rules.save(in);
-        return rules();
+        rules.save(store, in);
+        return rules(store);
     }
 
-    public Rules resetRules() {
-        rules.reset();
-        return rules();
+    public Rules resetRules(String store) {
+        rules.reset(store);
+        return rules(store);
     }
 
     // ---------------------------------------------------------------- status
 
-    public Status status() {
-        return new Status(clock.instant(), adminKeyRequired, repo.collector(), repo.events(), rebuild.state(),
-                repo.chartStatuses());
+    public Status status(String store) {
+        String other = Stores.APPLE.equals(store) ? Stores.PLAY : Stores.APPLE;
+        return new Status(clock.instant(), adminKeyRequired, repo.collector(store), repo.events(store), rebuild.state(),
+                repo.chartStatuses(store), store, repo.health(other));
     }
 }

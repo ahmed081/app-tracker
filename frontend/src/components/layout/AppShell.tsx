@@ -5,9 +5,10 @@ import { Moon, Search, Settings, Sun, SunMoon } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { preferencesActions, type Theme } from '@/features/preferences/preferencesSlice';
 import { useChartSelection } from '@/features/charts/useChartSelection';
-import { chartPath } from '@/domain/charts';
+import { useStorePaths } from '@/features/store/useStore';
 import { cn } from '@/components/ui/cn';
 import { AdminKeyDialog } from './AdminKeyDialog';
+import { StoreSwitch } from './StoreSwitch';
 
 const NEXT_THEME: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'system' };
 const THEME_ICON = { system: SunMoon, light: Sun, dark: Moon } as const;
@@ -20,13 +21,14 @@ export function AppShell() {
   const { language, theme } = useAppSelector((s) => s.preferences);
   const keyPrompt = useAppSelector((s) => s.manage.adminKeyPrompt);
   const { chart } = useChartSelection();
+  const paths = useStorePaths();
   const [query, setQuery] = useState(params.get('q') ?? '');
   const ThemeIcon = THEME_ICON[theme];
 
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
     const q = query.trim();
-    if (q.length >= 2) navigate(`/search?q=${encodeURIComponent(q)}`);
+    if (q.length >= 2) navigate(paths.search(q));
   };
 
   const navItem = ({ isActive }: { isActive: boolean }) =>
@@ -38,19 +40,20 @@ export function AppShell() {
         {t('nav.skip')}
       </a>
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2 text-[17px] font-semibold tracking-tight text-ink">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
+          <Link to={paths.home} className="flex items-center gap-2 text-[17px] font-semibold tracking-tight text-ink">
             <img src="/favicon.svg" alt="" width={26} height={26} />
             {t('app.name')}
           </Link>
+          <StoreSwitch />
           <nav aria-label={t('nav.main')} className="flex items-center gap-1">
-            <NavLink to="/" end className={navItem}>{t('nav.overview')}</NavLink>
-            {chart && <NavLink to={chartPath(chart.key)} end className={navItem}>{t('nav.ranking')}</NavLink>}
-            {chart && <NavLink to={`${chartPath(chart.key)}/movers`} className={navItem}>{t('nav.movers')}</NavLink>}
-            <NavLink to="/watchlist" className={navItem}>{t('nav.watchlist')}</NavLink>
-            <NavLink to="/radar" className={navItem}>{t('nav.radar')}</NavLink>
+            <NavLink to={paths.home} end className={navItem}>{t('nav.overview')}</NavLink>
+            {chart && <NavLink to={paths.chart(chart.key)} end className={navItem}>{t('nav.ranking')}</NavLink>}
+            {chart && <NavLink to={paths.movers(chart.key)} className={navItem}>{t('nav.movers')}</NavLink>}
+            <NavLink to={paths.watchlist} className={navItem}>{t('nav.watchlist')}</NavLink>
+            <NavLink to={paths.radar} className={navItem}>{t('nav.radar')}</NavLink>
           </nav>
-          <form role="search" onSubmit={onSearch} className="order-last w-full sm:order-none sm:ms-auto sm:w-72">
+          <form role="search" onSubmit={onSearch} className="order-last w-full sm:order-none sm:ms-auto sm:w-60">
             <label htmlFor="app-search" className="sr-only">{t('search.label')}</label>
             <div className="relative">
               <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
@@ -65,7 +68,7 @@ export function AppShell() {
               lang={language === 'ar' ? 'en' : 'ar'} aria-label={t('settings.switchLanguage')}>
               {language === 'ar' ? 'English' : 'العربية'}
             </button>
-            <NavLink to="/settings" aria-label={t('nav.settings')} title={t('nav.settings')}
+            <NavLink to={paths.settings()} aria-label={t('nav.settings')} title={t('nav.settings')}
               className={({ isActive }) => cn('rounded-md p-2 hover:bg-surface-2 hover:text-ink', isActive ? 'text-felt' : 'text-ink-2')}>
               <Settings aria-hidden className="size-4" />
             </NavLink>

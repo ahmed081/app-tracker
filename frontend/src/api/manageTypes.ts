@@ -1,12 +1,13 @@
 // Shapes of the Settings API /api/manage (mirror of backend ManageModel.java and EventRules.java).
 // Timestamps are ISO-8601 strings in UTC.
+import type { Store } from '@/domain/stores';
 import type { ChartType } from './types';
 
 export interface ManagedCountry {
   code: string;                // "ph"
   name: string;
-  enabled: boolean;
-  activeCharts: number;        // charts collected in this country right now
+  enabled: boolean;            // this store's own switch
+  activeCharts: number;        // this store's charts collected in this country right now
 }
 
 export interface ManagedGenre {
@@ -14,7 +15,9 @@ export interface ManagedGenre {
   name: string;
   parentId: number | null;
   enabled: boolean;
-  availableOnApple: boolean;   // set by the collector's genre sync only
+  availableOnApple: boolean;   // set by the collector's genre sync only (always true for Google Play)
+  store: Store;
+  code: string | null;         // Google Play's category code, e.g. GAME_CASINO
 }
 
 export interface TrackingCountry {
@@ -81,6 +84,16 @@ export interface RebuildState {
   chartsTotal: number;
   snapshotsProcessed: number;
   error: string | null;
+  store: Store | null;         // the store whose events were recomputed
+}
+
+/** The other store's health in one line, on each part's Status page. */
+export interface StoreHealth {
+  store: Store;
+  activeCharts: number;
+  delayedCharts: number;
+  failedLast24h: number;
+  lastValidReadingAt: string | null;
 }
 
 export interface StatusResponse {
@@ -90,6 +103,8 @@ export interface StatusResponse {
   events: { pendingSnapshots: number; lastProcessedAt: string | null };
   rebuild: RebuildState;
   charts: ChartStatus[];
+  store: Store;
+  otherStore: StoreHealth;
 }
 
 export interface CountryCreate {

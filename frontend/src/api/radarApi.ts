@@ -7,7 +7,7 @@ const BASE = '/api/radar';
 
 export const radarReads = {
   radar: (p: RadarParams, signal?: AbortSignal) => getJson<RadarResponse>(BASE, {
-    country: p.country, genre: p.genre, window: p.window, hideKnown: p.hideKnown,
+    store: p.store, country: p.country, genre: p.genre, window: p.window, hideKnown: p.hideKnown,
     showDismissed: p.showDismissed, minScore: p.minScore,
   }, signal),
   /** Every theme, switched-off ones included. */
@@ -20,6 +20,6 @@ export const radarWrites = {
     const { id, ...body } = p;
     return sendJson<RadarTheme>('PUT', `${BASE}/themes/${id}`, body);
   },
-  /** active true hides the app from the Radar, false shows it again. */
-  dismissApp: (p: { appleAppId: string; active: boolean }) => sendJson<Dismissal>('POST', `${BASE}/dismiss`, p),
+  /** active true hides the app from the Radar, false shows it again. storeAppId: either store's id. */
+  dismissApp: (p: { storeAppId: string; active: boolean }) => sendJson<Dismissal>('POST', `${BASE}/dismiss`, p),
 };

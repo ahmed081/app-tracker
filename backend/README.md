@@ -34,11 +34,13 @@ API documentation (Swagger UI): http://localhost:8081/swagger-ui.html (port 8081
 
 ## API
 
-Charts are addressed as `{country}/{genreId}/{type}`, e.g. `ph/7006/top-free`. Apps by Apple App ID. Windows and ranges: `1h`, `24h`, `7d`, `30d`, `3m`, `1y`, `all`.
+Charts are addressed as `{country}/{genreId}/{type}`, e.g. `ph/7006/top-free` (Apple) or `ph/900006/top-free` (Google Play: category ids from 900000). Apps by their store id: an Apple App ID (`6738949114`) or a Google Play package name (`com.tongitsgo.play`). Windows and ranges: `1h`, `24h`, `7d`, `30d`, `3m`, `1y`, `all`.
+
+**Two stores (milestone 11).** The App Store and Google Play are independent parts of the site. Every list takes `?store=apple|play`; **without it the store is Apple**, so older clients see exactly what they saw before. App cards and app responses add `store` and `storeAppId` (`appleAppId` stays, null for Play apps); charts add `store`; a country's listing adds `installsMin` (Play's "1,000,000+"). An unknown store is a 400.
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/charts` | All charts with `asOf` (latest reading shown) and `delayed` |
+| `GET /api/charts?store=apple` | One store's charts with `asOf` (latest reading shown), `delayed` and `store` |
 | `GET /api/charts/ph/7006/top-free/ranking?window=24h&limit=25` | Current Top 25: change vs previous reading and vs 24h ago, status (NEW/UP/DOWN/SAME), badges (NUMBER_ONE, TOP_10, TOP_5, NEW_ENTRY…), rising flag, 7-day trend; plus apps that just left the chart |
 | `GET /api/charts/ph/7006/top-free/headlines?window=24h` | Current #1 and since when, new #1s, entries into the Top 10, biggest climber and drop, new entries, `quiet` |
 | `GET /api/charts/ph/7006/top-free/movers?window=7d&minPlaces=3` | Climbers, fallers, new entries, exits, rising apps, tier crossings |
@@ -47,7 +49,7 @@ Charts are addressed as `{country}/{genreId}/{type}`, e.g. `ph/7006/top-free`. A
 | `GET /api/apps/{appleAppId}` | Listing and details per country, and per chart: current rank, 24h/7d change, best/worst/30-day average rank, hours at #1 / Top 5 / Top 10 / Top 25 |
 | `GET /api/apps/{appleAppId}/history?chart=ph/7006/top-free&range=30d` | Rank over time (best rank per step) |
 | `GET /api/apps/{appleAppId}/events` · `/versions` · `/ratings` | App timeline, listing and version changes, daily ratings |
-| `GET /api/search?q=tongits` | Apps by name, developer, Apple ID or bundle ID, with current ranks |
+| `GET /api/search?q=tongits&store=apple` | One store's apps by name, developer, store id or bundle id, with current ranks |
 | `POST /api/admin/events/run` | Process pending snapshots now |
 | `POST /api/admin/charts/ph/7006/top-free/rebuild` | Recompute a chart's events from its snapshots |
 | `POST /api/admin/metadata/run` | Run app lookups now |
@@ -58,13 +60,13 @@ Used by the web app's Settings menu. Nothing is ever deleted: "remove" means "sw
 
 | Endpoint | Does |
 |---|---|
-| `GET /api/manage/countries` · `POST` · `PATCH /countries/{code}` | List countries (with charts collected), add one, rename or switch on/off |
-| `GET /api/manage/genres` · `PATCH /genres/{id}` | List categories, switch one on/off |
-| `GET /api/manage/tracking` · `POST` · `PATCH /tracking/{id}` | What is tracked (with the charts it produces); add a category + chart type; change depth, interval, all countries, on/off |
+| `GET /api/manage/countries?store=` · `POST` · `PATCH /countries/{code}?store=` | The shared country list with the store's own switch (Apple: `country.enabled`; Play: `store_country`) and its charts collected; add one, rename (shared) or switch on/off (that store only) |
+| `GET /api/manage/genres?store=` · `PATCH /genres/{id}` | One store's categories (Play ones carry `code`, e.g. `GAME_CASINO`), switch one on/off |
+| `GET /api/manage/tracking?store=` · `POST` · `PATCH /tracking/{id}` | What is tracked in one store (with the charts it produces); add a category + chart type; change depth, interval, all countries, on/off |
 | `PUT /api/manage/tracking/{id}/countries/{code}` | Add a country to a tracking row, or switch it on/off there |
-| `GET /api/manage/rules` · `PUT` · `DELETE` | Event rules in force and the defaults; save; back to the defaults |
-| `GET /api/manage/status` | Collector health per chart (latest reading, reasons, delays), pending events, the rebuild job |
-| `POST /api/manage/actions/{process-events,rebuild-events,refresh-metadata}` | Process pending readings now; recompute every chart's events in the background (progress in `/status`); look up app details now |
+| `GET /api/manage/rules?store=` · `PUT` · `DELETE` | One store's event rules in force (`setting` key `event_rules` for Apple, `event_rules_play` for Play) and the defaults; save; back to the defaults |
+| `GET /api/manage/status?store=` | One store's collector health per chart (latest reading, reasons, delays), pending events, the rebuild job, and `otherStore`: a one-line summary of the other store |
+| `POST /api/manage/actions/{process-events,rebuild-events?store=,refresh-metadata}` | Process pending readings now; recompute one store's events in the background (progress in `/status`); look up Apple app details now |
 
 A rejected change returns `400` with `{"errors": {"depth": "Must be between 1 and 200"}}`; a duplicate or a rebuild already running returns `409`.
 
@@ -74,9 +76,9 @@ One shared watchlist, stored on the server. An app is followed in one chart, or 
 
 | Endpoint | Does |
 |---|---|
-| `GET /api/watch?window=24h` | Followed apps, one line per chart (current rank, change over the window, 7-day trend, last important event, alert rule), and followed charts (current #1 and since when, latest big moment) |
-| `GET /api/watch/status?appleAppId=&chartKey=` | Active watches, optionally only those covering an app and/or a chart (for Follow buttons) |
-| `POST /api/watch` | Follow `{kind: "APP", appleAppId, chartKey?}` or `{kind: "CHART", chartKey}`; returns the watch |
+| `GET /api/watch?window=24h&store=apple` | Followed apps, one line per chart (current rank, change over the window, 7-day trend, last important event, alert rule), and followed charts (current #1 and since when, latest big moment) |
+| `GET /api/watch/status?storeAppId=&chartKey=&store=` | Active watches of one store, optionally only those covering an app and/or a chart (for Follow buttons); `appleAppId=` still works |
+| `POST /api/watch` | Follow `{kind: "APP", storeAppId (or appleAppId), chartKey?}` or `{kind: "CHART", chartKey}`; an app is followed only in its own store's charts (400 otherwise); returns the watch with `store` and `storeAppId` |
 | `PUT /api/watch/{id}` | `{active?, rule?: {preset, eventTypes?, minPlaces?, tiers?}}`: unfollow, or change an app watch's alert rule (presets IMPORTANT, ALL, CUSTOM); 400 with `{"errors": {field: message}}` |
 
 ### Radar API (`/api/radar`)
@@ -85,11 +87,17 @@ Computed at read time from the existing history (VALID readings only) and cached
 
 | Endpoint | Returns / does |
 |---|---|
-| `GET /api/radar?country=ph&genre=&window=4d&hideKnown=true&showDismissed=false&minScore=4` | `{newcomers, risingFromBottom, emergingWords, clusters, abroad, abroadWords, dataSince, hiddenByScore, notes}`; app rows carry `reasons[]`, `score` and a trend. `window` is a number of days from 1 to 90 (default `4d`; the page offers 4d, 14d, last month and custom); `minScore=0` shows every app |
+| `GET /api/radar?store=apple&country=ph&genre=&window=4d&hideKnown=true&showDismissed=false&minScore=4` | `{newcomers, risingFromBottom, emergingWords, clusters, abroad, abroadWords, dataSince, hiddenByScore, notes}`; app rows carry `reasons[]`, `score` and a trend. `window` is a number of days from 1 to 90 (default `4d`; the page offers 4d, 14d, last month and custom); `minScore=0` shows every app |
 | `GET /api/radar/themes` | Every theme, switched-off ones included |
 | `POST /api/radar/themes` | Create `{name, keywords}`; 400 with field errors, 409 on a duplicate name |
 | `PUT /api/radar/themes/{id}` | Change `{name?, keywords?, active?}` |
-| `POST /api/radar/dismiss` | `{appleAppId, active}`: true hides the app from the Radar, false shows it again |
+| `POST /api/radar/dismiss` | `{storeAppId (or appleAppId), active}`: true hides the app from the Radar, false shows it again |
+
+The Radar of a store uses that store's charts and its own country switches; themes are shared by both stores.
+
+### Google Play app details
+
+Google Play has no lookup API: the collector stores each app page in `raw_play_details` and the backend's `PlayDetailsJob` (every minute, with `METADATA_ENABLED`) turns it into the same details versions and daily ratings as Apple's Lookup. The backend never calls Google. `PlayDetailsParser` is the only class that knows the page's shape.
 
 ### Access
 
@@ -122,4 +130,6 @@ The backend runs as `app_backend`: it reads everything and writes only its own t
 mvn verify
 ```
 
-Unit tests cover the event engine (baseline, the functional spec's worked example, #12 → #1, new entry vs re-entry, exits with and without a new rank, gaps, rising, new best, tier intervals), the Lookup parser, the API helpers, and the editable event rules (validation, defaults, merging a saved row).
+Unit tests cover the event engine (baseline, the functional spec's worked example, #12 → #1, new entry vs re-entry, exits with and without a new rank, gaps, rising, new best, tier intervals), the Lookup parser, the Google Play details parser (and that Apple's content hashes are unchanged), the store helpers, the API helpers, and the editable event rules (validation, defaults, merging a saved row).
+
+The migration tests (`*MigrationTest`) run only with `TEST_JDBC_URL` set (e.g. `jdbc:postgresql://localhost:5432/apptracker_test?user=...&password=...`) on a database with every script applied, `collector/db/play.sql` included; they roll back.

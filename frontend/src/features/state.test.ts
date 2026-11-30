@@ -47,7 +47,7 @@ describe('preferences', () => {
   it('restores saved choices and ignores invalid ones', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ language: 'ar', theme: 'dark', window: '9y', minPlaces: 3, chartKey: 'ph/7006/top-free' }));
     const p = loadPreferences();
-    expect(p).toMatchObject({ language: 'ar', theme: 'dark', window: '24h', minPlaces: 3, chartKey: 'ph/7006/top-free' });
+    expect(p).toMatchObject({ language: 'ar', theme: 'dark', minPlaces: 3, parts: { apple: { window: '24h', chartKey: 'ph/7006/top-free' } } });
   });
 
   it('remembers the previous visit only after 30 minutes away', () => {
@@ -81,15 +81,15 @@ describe('saving settings', () => {
     }) as typeof fetch;
     try {
       const store = createStore();
-      const key = resourceKey('manageCountries', {});
-      store.dispatch(remoteActions.fetchRequested({ resource: 'manageCountries', params: {}, key }));
+      const key = resourceKey('manageCountries', { store: 'play' });
+      store.dispatch(remoteActions.fetchRequested({ resource: 'manageCountries', params: { store: 'play' }, key }));
       await new Promise((r) => setTimeout(r, 20));
-      store.dispatch(manageActions.mutationRequested({ op: 'updateCountry', id: 'country:ph', params: { code: 'ph', enabled: false } }));
+      store.dispatch(manageActions.mutationRequested({ op: 'updateCountry', id: 'country:ph', params: { store: 'play', code: 'ph', enabled: false } }));
       await new Promise((r) => setTimeout(r, 20));
       expect(store.getState().manage.mutations['country:ph']?.status).toBe('success');
-      expect(calls).toEqual(['GET /api/manage/countries', 'PATCH /api/manage/countries/ph', 'GET /api/manage/countries']);
+      expect(calls).toEqual(['GET /api/manage/countries?store=play', 'PATCH /api/manage/countries/ph?store=play', 'GET /api/manage/countries?store=play']);
 
-      store.dispatch(manageActions.mutationRequested({ op: 'updateCountry', id: 'country:ph', params: { code: 'ph', enabled: true } }));
+      store.dispatch(manageActions.mutationRequested({ op: 'updateCountry', id: 'country:ph', params: { store: 'play', code: 'ph', enabled: true } }));
       await new Promise((r) => setTimeout(r, 20));
       expect(store.getState().manage.mutations['country:ph']?.error?.status).toBe(401);
       expect(store.getState().manage.adminKeyPrompt).toBe(true);
@@ -110,13 +110,13 @@ describe('following', () => {
     }) as typeof fetch;
     try {
       const store = createStore();
-      for (const [resource, params] of [['watchlist', { window: '24h' }], ['watchStatus', {}]] as const) {
+      for (const [resource, params] of [['watchlist', { window: '24h', store: 'play' }], ['watchStatus', { store: 'play' }]] as const) {
         store.dispatch(remoteActions.fetchRequested({ resource, params, key: resourceKey(resource, params) }));
       }
       await new Promise((r) => setTimeout(r, 20));
-      store.dispatch(manageActions.mutationRequested({ op: 'follow', id: 'f', params: { kind: 'APP', appleAppId: '42' } }));
+      store.dispatch(manageActions.mutationRequested({ op: 'follow', id: 'f', params: { kind: 'APP', storeAppId: 'com.x.y' } }));
       await new Promise((r) => setTimeout(r, 20));
-      expect(calls.slice(2).sort()).toEqual(['GET /api/watch/status', 'GET /api/watch?window=24h', 'POST /api/watch'].sort());
+      expect(calls.slice(2).sort()).toEqual(['GET /api/watch/status?store=play', 'GET /api/watch?window=24h&store=play', 'POST /api/watch'].sort());
     } finally {
       globalThis.fetch = realFetch;
     }

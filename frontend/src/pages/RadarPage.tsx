@@ -25,6 +25,8 @@ import { Select } from '@/components/ui/Select';
 import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '@/components/ui/States';
 import { Switch } from '@/components/ui/Switch';
 import { cn } from '@/components/ui/cn';
+import { useStorePaths } from '@/features/store/useStore';
+import { useInStore } from '@/features/store/useStore';
 
 const NO_PARAMS = {} as Record<string, never>;
 type Tab = 'radar' | 'themes';
@@ -73,8 +75,9 @@ function ThemesTab() {
 }
 
 function RadarTab() {
+  const inStore = useInStore();
   const { t } = useTranslation();
-  const charts = useResource('charts', NO_PARAMS);
+  const charts = useResource('charts', inStore);
   const countries = radarCountries(charts.data ?? []);
   const [countryChoice, setCountry] = useState<string | null>(null);
   const country = countryChoice ?? (countries.includes('ph') || countries.length === 0 ? 'ph' : countries[0]!);
@@ -89,9 +92,9 @@ function RadarTab() {
   const chartLabel = useChartLabel(charts.data ?? [], country);
 
   const params = useMemo<RadarParams>(() => ({
-    country, ...(genre === 'all' ? {} : { genre: Number(genre) }), window: radarWindow(days), hideKnown, showDismissed,
+    store: inStore.store, country, ...(genre === 'all' ? {} : { genre: Number(genre) }), window: radarWindow(days), hideKnown, showDismissed,
     minScore: showAll ? 0 : DEFAULT_MIN_SCORE,
-  }), [country, genre, days, hideKnown, showDismissed, showAll]);
+  }), [inStore.store, country, genre, days, hideKnown, showDismissed, showAll]);
   const radar = useResource('radar', params);
   const data = radar.data;
 
@@ -155,6 +158,7 @@ function RadarSkeleton() {
 function RadarSections({ data, chartLabel, showAll, onShowAll }: {
   data: RadarResponse; chartLabel: (key: string) => string; showAll: boolean; onShowAll: (v: boolean) => void;
 }) {
+  const paths = useStorePaths();
   const { t } = useTranslation();
   const f = useFormat();
   const days = historyDays(data.dataSince);
@@ -164,7 +168,7 @@ function RadarSections({ data, chartLabel, showAll, onShowAll }: {
   if (data.notes.includes('NO_CHARTS')) {
     return (
       <EmptyCard title={t('radar.noCharts.title')} body={t('radar.noCharts.body')}
-        action={<Link to="/settings/tracking" className="text-[13px] font-medium text-felt hover:underline">{t('radar.noCharts.cta')}</Link>} />
+        action={<Link to={paths.settings('tracking')} className="text-[13px] font-medium text-felt hover:underline">{t('radar.noCharts.cta')}</Link>} />
     );
   }
 
@@ -194,7 +198,7 @@ function RadarSections({ data, chartLabel, showAll, onShowAll }: {
           : (
             <ul className="divide-y divide-line/70">
               {sortRadarApps(data.newcomers).map((r) => (
-                <RadarAppRow key={`${r.app?.appleAppId}:${r.chart}`} row={r} chartLabel={chartLabel} />
+                <RadarAppRow key={`${r.app?.storeAppId}:${r.chart}`} row={r} chartLabel={chartLabel} />
               ))}
             </ul>
           )}
@@ -206,7 +210,7 @@ function RadarSections({ data, chartLabel, showAll, onShowAll }: {
           : (
             <ul className="divide-y divide-line/70">
               {sortRadarApps(data.risingFromBottom).map((r) => (
-                <RadarAppRow key={`${r.app?.appleAppId}:${r.chart}`} row={r} chartLabel={chartLabel} showStart />
+                <RadarAppRow key={`${r.app?.storeAppId}:${r.chart}`} row={r} chartLabel={chartLabel} showStart />
               ))}
             </ul>
           )}
@@ -227,7 +231,7 @@ function RadarSections({ data, chartLabel, showAll, onShowAll }: {
           ? <EmptyState>{short ? tooShortHint : t('radar.clusters.empty')}</EmptyState>
           : (
             <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {data.clusters.map((c) => <ClusterCard key={c.originator?.appleAppId ?? c.originatorFirstSeenAt} cluster={c} chartLabel={chartLabel} />)}
+              {data.clusters.map((c) => <ClusterCard key={c.originator?.storeAppId ?? c.originatorFirstSeenAt} cluster={c} chartLabel={chartLabel} />)}
             </ul>
           )}
       </section>
@@ -240,7 +244,7 @@ function RadarSections({ data, chartLabel, showAll, onShowAll }: {
               <p className="mt-2">
                 {t('radar.abroad.oneCountryScript')} <code dir="ltr" className="rounded bg-surface px-1 py-px text-[12px]">collector/db/activate-us.sql</code>
               </p>
-              <Link to="/settings/countries" className="mt-3 inline-block font-medium text-felt hover:underline">{t('radar.abroad.oneCountryCta')}</Link>
+              <Link to={paths.settings('countries')} className="mt-3 inline-block font-medium text-felt hover:underline">{t('radar.abroad.oneCountryCta')}</Link>
             </div>
           </div>
         ) : data.abroad.length === 0 && data.abroadWords.length === 0
@@ -249,7 +253,7 @@ function RadarSections({ data, chartLabel, showAll, onShowAll }: {
             <>
               {data.abroad.length > 0 && (
                 <ul className="divide-y divide-line/70">
-                  {data.abroad.map((a) => <AbroadRow key={a.app?.appleAppId ?? a.ranks[0]?.chart} row={a} chartLabel={chartLabel} />)}
+                  {data.abroad.map((a) => <AbroadRow key={a.app?.storeAppId ?? a.ranks[0]?.chart} row={a} chartLabel={chartLabel} />)}
                 </ul>
               )}
               {data.abroadWords.length > 0 && (
@@ -288,8 +292,8 @@ function AbroadRow({ row, chartLabel }: { row: RadarAbroad; chartLabel: (key: st
       </p>
       {row.app && (
         <div className="flex shrink-0 items-center">
-          <FollowButton target={{ kind: 'APP', appleAppId: row.app.appleAppId }} name={row.app.name} />
-          <DismissButton appleAppId={row.app.appleAppId} name={row.app.name} dismissed={row.dismissed} />
+          <FollowButton target={{ kind: 'APP', storeAppId: row.app.storeAppId }} name={row.app.name} />
+          <DismissButton storeAppId={row.app.storeAppId} name={row.app.name} dismissed={row.dismissed} />
         </div>
       )}
     </li>

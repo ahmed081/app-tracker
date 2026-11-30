@@ -1,5 +1,6 @@
 package com.apptracker.watch;
 
+import com.apptracker.config.Stores;
 import com.apptracker.watch.WatchModel.Watch;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -35,7 +36,8 @@ public class WatchRepository {
 
     private static final String WATCH_SQL = """
             SELECT w.id, w.kind, w.app_id, w.chart_id, a.apple_app_id, vc.chart_key, w.active, w.created_at, w.updated_at,
-                   r.watch_id AS rule_watch_id, r.preset, r.event_types, r.min_places, r.tiers
+                   r.watch_id AS rule_watch_id, r.preset, r.event_types, r.min_places, r.tiers,
+                   COALESCE(a.store, vc.store) AS store, a.store_app_id
             FROM watch w
             LEFT JOIN app a ON a.id = w.app_id
             LEFT JOIN v_chart vc ON vc.id = w.chart_id
@@ -62,15 +64,21 @@ public class WatchRepository {
                 rs.getBoolean("active"),
                 rule,
                 instant(rs, "created_at"),
-                instant(rs, "updated_at")),
+                instant(rs, "updated_at"),
+                rs.getString("store"),
+                rs.getString("store_app_id")),
                 (Long) rs.getObject("app_id"),
                 (Long) rs.getObject("chart_id"));
     }
 
-    /** @param activeOnly false = also the switched-off watches */
-    public List<WatchRow> watches(boolean activeOnly) {
-        return jdbc.query(WATCH_SQL + (activeOnly ? " AND w.active" : "") + " ORDER BY w.created_at, w.id",
-                Map.of(), (rs, i) -> mapWatch(rs));
+    /**
+     * @param activeOnly false = also the switched-off watches
+     * @param store      only this store's watches
+     */
+    public List<WatchRow> watches(boolean activeOnly, String store) {
+        return jdbc.query(WATCH_SQL + (activeOnly ? " AND w.active" : "")
+                        + " AND COALESCE(a.store, vc.store) = :store ORDER BY w.created_at, w.id",
+                Map.of("store", store), (rs, i) -> mapWatch(rs));
     }
 
     public Optional<WatchRow> watch(long id) {
@@ -112,9 +120,12 @@ public class WatchRepository {
 
     // ------------------------------------------------------------- lookups
 
-    public Optional<Long> appId(String appleAppId) {
-        return jdbc.query("SELECT id FROM app WHERE apple_app_id = :id", Map.of("id", appleAppId),
-                (rs, i) -> rs.getLong("id")).stream().findFirst();
+    /** An app by its store id (Apple App ID or Play package name; the forms cannot collide). */
+    public Optional<Long> appId(String storeAppId) {
+        String store = Stores.ofAppId(storeAppId);
+        if (store == null) return Optional.empty();
+        return jdbc.query("SELECT id FROM app WHERE store = :store AND store_app_id = :id",
+                Map.of("store", store, "id", storeAppId), (rs, i) -> rs.getLong("id")).stream().findFirst();
     }
 
     /** Keys of the charts the app ranks in now, best rank first. */

@@ -10,17 +10,20 @@ import { Button } from '@/components/ui/Button';
 import { Field, TextInput, ToggleChip } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { Panel } from '@/components/ui/Panel';
-import { Loaded, NO_PARAMS, SaveError } from './shared';
+import { Loaded, SaveError } from './shared';
+import { useInStore } from '@/features/store/useStore';
 
 type NumberRule = Exclude<keyof EventRules, 'tiers'>;
 const NUMBER_RULES: NumberRule[] = ['bigMovePlaces', 'risingHours', 'risingGainPercent', 'risingMinNetPlaces', 'newBestAfterDays'];
 
 export function RulesPage() {
-  const rules = useResource('manageRules', NO_PARAMS);
+  const inStore = useInStore();
+  const rules = useResource('manageRules', inStore);
   return <Loaded resource={rules} rows={6}>{(data) => <RulesForm data={data} />}</Loaded>;
 }
 
 function RulesForm({ data }: { data: RulesResponse }) {
+  const inStore = useInStore();
   const { t } = useTranslation();
   const f = useFormat();
   const save = useMutation('saveRules');
@@ -53,7 +56,7 @@ function RulesForm({ data }: { data: RulesResponse }) {
     setErrors(found);
     if (Object.keys(found).length === 0) {
       rebuild.reset();
-      save.run(rules);
+      save.run({ ...inStore, rules });
     }
   };
   const fieldError = (field: string) => {
@@ -119,7 +122,7 @@ function RulesForm({ data }: { data: RulesResponse }) {
         )}
         {data.custom && (
           <Button variant="ghost" busy={reset.saving} icon={<RotateCcw aria-hidden className="size-3.5" />}
-            onClick={() => { rebuild.reset(); reset.run(NO_PARAMS); }}>
+            onClick={() => { rebuild.reset(); reset.run(inStore); }}>
             {t('manage.rules.reset')}
           </Button>
         )}
@@ -130,7 +133,7 @@ function RulesForm({ data }: { data: RulesResponse }) {
       {justSaved && rebuild.status !== 'success' && (
         <Notice tone="success" title={t('manage.rules.saved')}
           action={(
-            <Button size="sm" busy={rebuild.saving} onClick={() => rebuild.run(NO_PARAMS)}>{t('manage.action.recompute')}</Button>
+            <Button size="sm" busy={rebuild.saving} onClick={() => rebuild.run(inStore)}>{t('manage.action.recompute')}</Button>
           )}>
           {t('manage.rules.savedHint')}
         </Notice>

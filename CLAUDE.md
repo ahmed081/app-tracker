@@ -153,7 +153,8 @@ With `backend/db/management.sql`, `app_backend` can also:
 
 **Packages:**
 - `config`: AppProperties record, WebConfig (CORS, admin-key interceptor), ClockConfig.
-- `metadata`: Lookup client, parser, scheduled refresh every 5 minutes.
+- `metadata`: Lookup client, parser, scheduled refresh every 5 minutes (Apple apps only). `PlayDetailsJob` + `PlayDetailsParser` (M11): turn the collector's `raw_play_details` into details versions (with `installs_min`) and daily ratings; the backend never calls Google.
+- `config/Stores`: the store of a request (`?store=`, Apple when missing; anything else is a 400), of an app id (digits = Apple, package name = Play) and of the rules key.
 - `events`: the engine, the processor (runs every minute) and its repository.
 - `api`: the public read API. Charts: `/api/charts/{country}/{genreId}/{type}/{ranking|headlines|movers|events|bump}`. Apps: `/api/apps/{id}[/history|/events|/versions|/ratings]`, `/api/search`, `/api/admin/...`.
 - `manage`: the Settings API, `/api/manage/{countries,genres,tracking,categories/{genreId},rules,status,actions/*}`: `ManageController`, `ManageService` (validation), `ManageRepository`, `RulesStore`, `EventRules`, `RebuildJob`.
@@ -170,18 +171,19 @@ With `backend/db/management.sql`, `app_backend` can also:
 - `.env.example` ships with the key empty. Before the VPS is public, the owner should set it.
 
 **Tests:**
-- `EventEngineTest`, `LookupParserTest`, `ApiHelpersTest`, `EventRulesTest`: 30 tests (`mvn test`).
+- `EventEngineTest`, `LookupParserTest`, `PlayDetailsParserTest`, `StoresTest`, `ApiHelpersTest`, `EventRulesTest`, the Radar and watch tests: 75 tests (`mvn test`). The two migration tests run only with `TEST_JDBC_URL`.
 - The owner's rule: **keep tests light. Unit tests and migration tests only.** H2 is only an option for migration tests; the app itself uses PostgreSQL.
 
 ## 6. Collector (`collector/`)
 
-- Node 22, ES modules. The only dependency is `pg`.
+- Node 22, ES modules. Dependencies: `pg`, and `google-play-scraper` (exact version) for Google Play (M11).
 - `.env` is loaded through `process.loadEnvFile`; real environment variables take precedence.
 - **Requests to Apple:** 1 request per second; timeouts and retries at 10, 30 and 60 seconds; Retry-After is respected; up to 60 seconds of jitter.
 - **Schedule:** a 60-second tick; failed charts retry after 5 minutes; genre sync every 7 days.
 - `MIN_ENTRIES` is 25.
-- **CLI** (`src/cli.js`): `db:schema`, `db:seed`, `sync-genres`, `sync-charts`, `collect`, `ingest`, `import <file> ph:7006:TOP_FREE <slot>`, `run`. `run` takes advisory lock 4242001, so only one collector runs at a time.
-- **Tests:** `npm test`, 16 tests. Database tests need `TEST_DATABASE_URL`. On Windows `npm test` fails to expand `test/*.test.js`; run `node --test test/*.test.js` from Git Bash.
+- **CLI** (`src/cli.js`): `db:schema`, `db:seed`, `db:play`, `sync-genres`, `sync-charts`, `collect [--store apple|play]`, `ingest`, `import <file> ph:7006:TOP_FREE <slot>`, `play:check [country] [category] [chartType]` (canary, writes nothing), `run`. `run` takes advisory lock 4242001, so only one collector runs at a time.
+- **Google Play (M11):** `src/play/` (client, parser, details queue). The chart's store (from its genre) picks the adapter; validation and ingest are shared. Apple charts are collected first in each pass. Play: 1 request / 2 s + jitter, retry after 15 min, one full interval after 3 failed slots; details at most 10 per pass, 100 per hour, into `raw_play_details`. See `collector/README.md`.
+- **Tests:** `npm test`, 28 tests (10 in `test/play.test.js`; the Play end-to-end test and the `play.sql` migration test are in `db.test.js`). Database tests need `TEST_DATABASE_URL`. On Windows `npm test` fails to expand `test/*.test.js`; run `node --test test/*.test.js` from Git Bash.
 - **Example configuration scripts:** `collector/db/activate-us.sql` turns on every category in the US.
 
 ## 7. Frontend (`frontend/`)
@@ -236,7 +238,9 @@ With `backend/db/management.sql`, `app_backend` can also:
 - `npm run dev:mock` serves a fake API from `mock/` (recorded fixtures plus an in-memory fake of `/api/manage` in `mock/mock-manage-api.ts`). It sets the variable the Unix way: on Windows, run it from Git Bash.
 - `npm run dev` proxies `/api` to `localhost:8081`.
 
-**Tests:** 39 tests (`npm test`); type-check and build with `npm run build`.
+**Two stores (M11):** the site has two independent parts, `/app-store/...` and `/google-play/...` (`domain/stores.ts`, `features/store/useStore.ts`, `components/layout/StorePart.tsx`). Pages never hard-code a store or a path: they use `useStore()` / `useStorePaths()`, and resources take `{ store }`. Apps are identified by `storeAppId` (Apple App ID or Play package name; `appleAppId` is null for Play). Preferences keep the chart and period per store. Old addresses redirect to the App Store part. The fake API mirrors the Apple fixtures as a Play part (`mock/mock-stores.ts`).
+
+**Tests:** 60 tests (`npm test`); type-check and build with `npm run build`.
 
 ## 8. Run it
 
@@ -248,7 +252,7 @@ docker compose logs -f collector backend
 
 The containers use the database named in `.env` (today the existing `app_tracker_db`, one owner login `app_tracker_user`). `DEPLOY.md` is the server guide: Docker install, copying the project, Caddy for HTTPS, firewall, backups (`docker compose --profile tools run --rm -T backup`). Never run a local collector or backend against the same database as the server: the collector's advisory lock makes the second one exit, and two backends would both create events.
 
-There is no database container. A new database is set up by hand with the SQL scripts (DEPLOY.md section 8): the collector's schema and seed, `create-user.sql` / `create-backend-user.sql` for `app_collector` and `app_backend`, then `backend/db/schema.sql`, `backend/db/management.sql`, `backend/db/watchlist.sql` and `backend/db/radar.sql`. On an existing database, run the missing ones once as the admin (all are safe to run again).
+There is no database container. A new database is set up by hand with the SQL scripts (DEPLOY.md section 8): the collector's schema and seed, `create-user.sql` / `create-backend-user.sql` for `app_collector` and `app_backend`, then `backend/db/schema.sql`, `backend/db/management.sql`, `backend/db/watchlist.sql`, `backend/db/radar.sql`, and last `collector/db/play.sql` (Google Play; it also adds a column to a backend table). On an existing database, run the missing ones once as the admin (all are safe to run again).
 
 Secrets live only in `.env`. It is git-ignored; set it to `chmod 600`. Use only letters, digits, `-` and `_` in passwords.
 
@@ -307,6 +311,10 @@ The earlier work was done in a sandbox that could not reach Apple or Maven Centr
     - **v1 is built and deployed** (2026-10-23): fixed rules, five sections, Themes tab, period of 1 to 90 days (default 4). Checked against real data: bottom-of-chart churn no longer counts as new, words seen abroad need 3 apps, "in the Top 25 since" is null when it only means "since tracking began". Clusters and emerging words are still empty: collection started 2026-10-19, and only apps first appearing after the 48-hour warm-up count as new.
     - **v2 redesign requested** (2026-10-23): features / signals / views layers, rules in `setting.radar_rules` with presets, evidence on every reason, keyed cache, stored features and words tables, feedback with reasons, score history, signal report, saved views. Spec §2–§12. Status: spec written, awaiting the owner's approval; build steps 2–4 not started.
     - Not done yet: `RadarMigrationTest` was not re-run on the final v1 script; rule tuning once there are 2+ weeks of data.
+10. **Milestone 11: Google Play Store.** The spec is `M11_PLAY_STORE.md` (requested 2026-11-26).
+    - A second, **independent** part of the site: no links between the two stores' apps; countries' on/off switches and event rules are per store (owner decisions, 2026-11-30).
+    - Step 0 (live check of `google-play-scraper@10.1.4`) passed its first run: 200 entries per PH category chart. Step 2 is built (2026-11-30): `collector/db/play.sql` and the collector's Play adapter, tested on a throwaway PostgreSQL 16 (27 collector tests; one live Play chart collected VALID with 200 entries). **Not yet run on the real database.**
+    - Step 3 (backend) is built (2026-11-30): `?store=` on every list (Apple when missing), `store`/`storeAppId` on app shapes, `/api/apps/{id}` takes either id form, Settings and event rules per store (`event_rules_play`), rebuild per store, watch and Radar per store, `PlayDetailsJob`. Checked on a throwaway PostgreSQL 16 with 6 days of synthetic Apple and Play history: the new jar started under real Spring Boot, created events for both stores and processed Play details; the old and new jars, read-only on the same database, gave identical Apple JSON on 24 endpoints apart from the new fields (the old jar also leaked Play rows into Apple lists). The new backend needs `play.sql` applied first. Step 4 (frontend) is built (2026-11-30): two parts with a store switch, prefixed routes and redirects of old addresses, per-store preferences, `storeAppId` everywhere, store badge, installs and "Open in Google Play" on the app page, Settings per store with the other store's health line on Status, both languages, fake API mirror; 60 tests, type-check and build pass, screens checked against the fake API. Not yet run against the real backend. Deploy `play.sql`, then collector, backend and frontend together, before switching on a Play chart.
 
 ## 11. Working agreements with the owner
 

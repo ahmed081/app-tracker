@@ -6,6 +6,7 @@ import com.apptracker.api.ApiModel.HeadlinesResponse;
 import com.apptracker.api.ApiModel.MoversResponse;
 import com.apptracker.api.ApiModel.RankingResponse;
 import com.apptracker.api.QueryRepository.ChartRow;
+import com.apptracker.config.Stores;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,10 +34,10 @@ public class ChartController {
         this.service = service;
     }
 
-    /** Every chart, with freshness (asOf, delayed). */
+    /** One store's charts (?store=apple|play, Apple when missing), with freshness (asOf, delayed). */
     @GetMapping
-    public List<ApiModel.Chart> charts() {
-        return repo.charts();
+    public List<ApiModel.Chart> charts(@RequestParam(required = false) String store) {
+        return repo.charts(Stores.of(store));
     }
 
     /** Current ranking with changes vs the previous reading and vs the window start, badges and 7-day trend. */

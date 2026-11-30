@@ -46,9 +46,9 @@ public class QueryService {
         this.displayDepth = props.events().displayDepth();
     }
 
-    /** Headlines report entries into the largest tier in force (Top 10 by default). */
-    private int headlineTier() {
-        return rules.current().tiers().stream().max(Integer::compare).orElse(10);
+    /** Headlines report entries into the largest tier in force for the chart's store (Top 10 by default). */
+    private int headlineTier(String store) {
+        return rules.current(store).tiers().stream().max(Integer::compare).orElse(10);
     }
 
     // ---------------------------------------------------------------- ranking
@@ -225,7 +225,7 @@ public class QueryService {
         List<EventRow> newNumberOne = repo.withNames(repo.events(chart.id(), null, since, now.slot(), 0, false,
                 List.of("REACHED_NUMBER_ONE"), 10));
         List<EventRow> enteredTop = repo.withNames(repo.events(chart.id(), null, since, now.slot(), 0, false,
-                List.of("ENTERED_TOP_N"), 50)).stream().filter(e -> e.tier() != null && e.tier() == headlineTier())
+                List.of("ENTERED_TOP_N"), 50)).stream().filter(e -> e.tier() != null && e.tier() == headlineTier(chart.chart().store()))
                 .limit(10).toList();
         List<EventRow> newEntries = repo.withNames(repo.events(chart.id(), null, since, now.slot(), 0, false,
                 List.of("NEW_ENTRY", "RE_ENTRY"), 10));

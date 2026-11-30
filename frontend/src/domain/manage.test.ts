@@ -7,7 +7,7 @@ import {
 
 const country = (code: string, enabled = true): ManagedCountry => ({ code, name: code.toUpperCase(), enabled, activeCharts: 0 });
 const genre = (id: number, over: Partial<ManagedGenre> = {}): ManagedGenre =>
-  ({ id, name: `G${id}`, parentId: 6014, enabled: true, availableOnApple: true, ...over });
+  ({ id, name: `G${id}`, parentId: 6014, enabled: true, availableOnApple: true, store: 'apple', code: null, ...over });
 const tracking = (over: Partial<Tracking> = {}): Tracking => ({
   id: 1, genreId: 7006, genreName: 'Casino', chartType: 'TOP_FREE', depth: 200, intervalMinutes: 720,
   allCountries: false, active: true, countries: [{ code: 'ph', active: true }], targetCharts: 1, ...over,

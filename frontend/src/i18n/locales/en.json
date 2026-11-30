@@ -22,7 +22,7 @@
     "languages": "Languages",
     "lastSeenRanked": "Last ranked {{when}}",
     "lastUpdate": "Last update",
-    "noDescription": "No description yet. Details are fetched from the App Store within a day.",
+    "noDescription": "No description yet. Details are fetched from the store within a day.",
     "noKeyChanges": "No major moves yet. They appear here as the app climbs or falls.",
     "noKeyChangesBelowTop": "Key changes cover the Top {{n}}, and this app has not reached it yet (best {{best}}).",
     "noRatings": "No ratings collected yet.",
@@ -30,7 +30,6 @@
     "notFound": "This app has not appeared in any tracked chart.",
     "notRankedNow": "Not in the chart now",
     "notTracked": "This app is not in any tracked chart right now.",
-    "openInStore": "Open in App Store",
     "performance": "Time at the top",
     "performanceHint": "Total time spent in each tier since tracking began",
     "performanceBelowTop": "Not in the Top {{n}} yet (best {{best}}), so no time in any tier.",
@@ -48,7 +47,14 @@
     "version": "Version {{version}}",
     "versions": "Versions",
     "worstRank": "Worst rank",
-    "worstOutOfChart": "Out of the chart"
+    "worstOutOfChart": "Out of the chart",
+    "openIn": {
+      "apple": "Open in App Store",
+      "play": "Open in Google Play"
+    },
+    "installs": "{{value}}+ installs",
+    "installsLabel": "Installs",
+    "packageName": "Package name"
   },
   "action": {
     "retry": "Try again"
@@ -163,7 +169,25 @@
     "7018": "Trivia",
     "7019": "Word",
     "6015": "Finance",
-    "6016": "Entertainment"
+    "6016": "Entertainment",
+    "900000": "Games",
+    "900001": "Action",
+    "900002": "Adventure",
+    "900003": "Arcade",
+    "900004": "Board",
+    "900005": "Card",
+    "900006": "Casino",
+    "900007": "Casual",
+    "900008": "Educational",
+    "900009": "Music",
+    "900010": "Puzzle",
+    "900011": "Racing",
+    "900012": "Role Playing",
+    "900013": "Simulation",
+    "900014": "Sports",
+    "900015": "Strategy",
+    "900016": "Trivia",
+    "900017": "Word"
   },
   "history": {
     "best": "Best in this period: {{rank}} on {{when}}.",
@@ -210,7 +234,7 @@
     },
     "countries": {
       "title": "Countries",
-      "hint": "App Store storefronts. A chart is collected in a country only while the country is on.",
+      "hint": "Store countries. A chart is collected in a country only while the country is on in this store.",
       "empty": "No countries yet. Add one to start.",
       "activeCharts_one": "{{count}} chart collected",
       "activeCharts_other": "{{count}} charts collected",
@@ -220,7 +244,7 @@
       "collectIn": "Collect in {{country}}",
       "confirmOff": "Switch off {{country}}?",
       "addTitle": "Add a country",
-      "addHint": "Use the two-letter App Store country code, e.g. jp for Japan.",
+      "addHint": "Use the two-letter country code, e.g. jp for Japan.",
       "code": "Code",
       "name": "Name",
       "enableNow": "Switch on now",
@@ -241,7 +265,7 @@
       "countries": "Countries",
       "countryOff": "This country is switched off",
       "addTitle": "Add category",
-      "addHint": "Search Apple’s categories, then pick the charts and where to collect them.",
+      "addHint": "Search the store’s categories, then pick the charts and where to collect them.",
       "genre": "Category",
       "preview_one": "Will collect {{count}} chart: {{countries}}.",
       "preview_other": "Will collect {{count}} charts: {{countries}}.",
@@ -259,7 +283,7 @@
     },
     "blocker": {
       "genreOff": "The category is switched off.",
-      "genreGone": "Apple no longer lists this category.",
+      "genreGone": "The store no longer lists this category.",
       "noChartType": "No chart selected.",
       "noCountries": "No country selected.",
       "countriesOff": "The selected countries are switched off."
@@ -343,7 +367,9 @@
       "colPending": "Waiting",
       "inactive": "Not collected",
       "delayed": "Delayed: last valid {{when}}",
-      "neverValid": "No valid reading yet"
+      "neverValid": "No valid reading yet",
+      "otherStore": "Charts collected: {{active}} · delayed: {{delayed}} · failed readings in 24 h: {{failed}} · last valid reading {{when}}",
+      "otherStoreOpen": "Open its status"
     },
     "snapshot": {
       "VALID": "Valid",
@@ -352,10 +378,10 @@
       "NONE": "No reading yet"
     },
     "reason": {
-      "fetch_error": "Apple could not be reached ({{detail}})",
-      "empty_body": "Apple sent an empty response",
-      "unparsable_body": "Apple's response could not be read",
-      "no_feed": "Apple's response had no chart",
+      "fetch_error": "The store could not be reached ({{detail}})",
+      "empty_body": "The store sent an empty response",
+      "unparsable_body": "The store’s response could not be read",
+      "no_feed": "The store’s response had no chart",
       "zero_entries": "The chart was empty",
       "invalid_app_id": "Invalid app ID at {{detail}}",
       "duplicate_app_id": "Same app listed twice ({{detail}})",
@@ -731,5 +757,13 @@
       "30d": "30 days"
     },
     "partial": "The chart has less than {{window}} of history: compared with its first reading ({{when}})."
+  },
+  "store": {
+    "name": {
+      "apple": "App Store",
+      "play": "Google Play"
+    },
+    "switch": "Store",
+    "label": "Store"
   }
 }

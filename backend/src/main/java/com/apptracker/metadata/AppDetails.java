@@ -8,7 +8,11 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 
-/** One app as returned by Apple's Lookup API, normalized. */
+/**
+ * One app's details, normalized: from Apple's Lookup API, or from Google
+ * Play's app page (then {@code appleAppId} holds the package name,
+ * {@code appleDeveloperId} is null and {@code installsMin} is set).
+ */
 public record AppDetails(
         String appleAppId,
         String name,
@@ -40,9 +44,30 @@ public record AppDetails(
         BigDecimal rating,
         Integer ratingCount,
         BigDecimal ratingCurrentVersion,
-        Integer ratingCountCurrentVersion) {
+        Integer ratingCountCurrentVersion,
+        // Play only: lower bound of the installs range ("1,000,000+" → 1000000). Null for Apple.
+        Long installsMin) {
 
-    /** Hash of everything except ratings: a new version row is written only when it changes. */
+    /** Apple's details (no installs). */
+    public AppDetails(String appleAppId, String name, String bundleId, String developerName, String sellerName,
+                      String appleDeveloperId, String description, BigDecimal price, String currency,
+                      String formattedPrice, String ageRating, String version, Instant versionReleasedAt,
+                      String releaseNotes, Instant releasedAt, Long sizeBytes, String minimumOsVersion,
+                      List<String> languages, Integer primaryGenreId, String primaryGenreName, List<String> genreIds,
+                      String iconUrl, List<String> screenshotUrls, List<String> ipadScreenshotUrls, String websiteUrl,
+                      String storeUrl, BigDecimal rating, Integer ratingCount, BigDecimal ratingCurrentVersion,
+                      Integer ratingCountCurrentVersion) {
+        this(appleAppId, name, bundleId, developerName, sellerName, appleDeveloperId, description, price, currency,
+                formattedPrice, ageRating, version, versionReleasedAt, releaseNotes, releasedAt, sizeBytes,
+                minimumOsVersion, languages, primaryGenreId, primaryGenreName, genreIds, iconUrl, screenshotUrls,
+                ipadScreenshotUrls, websiteUrl, storeUrl, rating, ratingCount, ratingCurrentVersion,
+                ratingCountCurrentVersion, null);
+    }
+
+    /**
+     * Hash of everything except ratings: a new version row is written only when it changes.
+     * installsMin counts only when set, so Apple's hashes stay exactly as they were.
+     */
     public String contentHash() {
         String joined = String.join("\u0001",
                 s(name), s(bundleId), s(developerName), s(sellerName), s(appleDeveloperId), s(description),
@@ -50,6 +75,7 @@ public record AppDetails(
                 s(releaseNotes), s(releasedAt), s(sizeBytes), s(minimumOsVersion), String.join(",", languages),
                 s(primaryGenreId), s(primaryGenreName), String.join(",", genreIds), s(iconUrl),
                 String.join(",", screenshotUrls), String.join(",", ipadScreenshotUrls), s(websiteUrl), s(storeUrl));
+        if (installsMin != null) joined += "\u0001installs:" + installsMin;
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(joined.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);

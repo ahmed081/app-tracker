@@ -1,26 +1,30 @@
 // Watchlist rules shared by the Follow buttons and the watchlist page.
 import type { FollowRequest, Watch, WatchedApp, WatchlistResponse } from '@/api/watchTypes';
+import { appIdOf } from './stores';
 
-/** What a Follow button follows: an app in one chart, an app in all its charts (no chartKey), or a chart. */
+/**
+ * What a Follow button follows: an app in one chart, an app in all its charts (no chartKey), or a chart.
+ * storeAppId: the app's id in its store (Apple App ID or Google Play package name).
+ */
 export type FollowTarget =
-  | { kind: 'APP'; appleAppId: string; chartKey?: string | null }
+  | { kind: 'APP'; storeAppId: string; chartKey?: string | null }
   | { kind: 'CHART'; chartKey: string };
 
 export function followRequest(target: FollowTarget): FollowRequest {
   if (target.kind === 'CHART') return { kind: 'CHART', chartKey: target.chartKey };
-  return target.chartKey ? { kind: 'APP', appleAppId: target.appleAppId, chartKey: target.chartKey }
-    : { kind: 'APP', appleAppId: target.appleAppId };
+  return target.chartKey ? { kind: 'APP', storeAppId: target.storeAppId, chartKey: target.chartKey }
+    : { kind: 'APP', storeAppId: target.storeAppId };
 }
 
 /** Stable id of a target, for its saving state. */
 export function targetId(target: FollowTarget): string {
-  return target.kind === 'CHART' ? `CHART:${target.chartKey}` : `APP:${target.appleAppId}:${target.chartKey ?? '*'}`;
+  return target.kind === 'CHART' ? `CHART:${target.chartKey}` : `APP:${target.storeAppId}:${target.chartKey ?? '*'}`;
 }
 
 /** The active watch of exactly this target, if any. */
 export function ownWatch(watches: readonly Watch[], target: FollowTarget): Watch | undefined {
   return watches.find((w) => w.active && w.kind === target.kind
-    && (target.kind === 'CHART' || w.appleAppId === target.appleAppId)
+    && (target.kind === 'CHART' || appIdOf(w) === target.storeAppId)
     && w.chartKey === (target.chartKey ?? null));
 }
 
@@ -30,13 +34,13 @@ export function ownWatch(watches: readonly Watch[], target: FollowTarget): Watch
  */
 export function coveredByAllCharts(watches: readonly Watch[], target: FollowTarget): boolean {
   if (target.kind !== 'APP' || !target.chartKey || ownWatch(watches, target)) return false;
-  return ownWatch(watches, { kind: 'APP', appleAppId: target.appleAppId }) !== undefined;
+  return ownWatch(watches, { kind: 'APP', storeAppId: target.storeAppId }) !== undefined;
 }
 
 /** The target a watchlist line unfollows: its own watch, in one chart or in all charts. */
 export function lineTarget(line: WatchedApp): FollowTarget | null {
   if (!line.app) return null;
-  return { kind: 'APP', appleAppId: line.app.appleAppId, chartKey: line.allCharts ? null : line.chart };
+  return { kind: 'APP', storeAppId: appIdOf(line.app), chartKey: line.allCharts ? null : line.chart };
 }
 
 /** Charts the watchlist can be filtered by: every chart with a line or a card, in first-seen order. */

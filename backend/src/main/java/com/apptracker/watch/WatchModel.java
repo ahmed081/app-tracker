@@ -20,9 +20,11 @@ public final class WatchModel {
 
     /**
      * @param kind       APP or CHART
-     * @param appleAppId the followed app (APP only)
+     * @param appleAppId the followed Apple app (APP only; null for a Google Play app)
      * @param chartKey   the chart, e.g. "ph/7006/top-free"; null for an app followed in all its charts
      * @param rule       the alert rule of an app watch; null for a chart watch (fixed big moments)
+     * @param store      "apple" or "play": the app's or chart's store (Milestone 11)
+     * @param storeAppId the followed app in its store: Apple App ID or Play package name (APP only)
      */
     public record Watch(
             long id,
@@ -32,11 +34,22 @@ public final class WatchModel {
             boolean active,
             AlertRule rule,
             Instant createdAt,
-            Instant updatedAt) {
+            Instant updatedAt,
+            String store,
+            String storeAppId) {
     }
 
-    /** Follow an app (in one chart, or in all charts when chartKey is null) or a chart. */
-    public record FollowRequest(String kind, String appleAppId, String chartKey) {
+    /**
+     * Follow an app (in one chart, or in all charts when chartKey is null) or a chart.
+     * The app is given by appleAppId (older clients) or storeAppId (either store's id).
+     */
+    public record FollowRequest(String kind, String appleAppId, String chartKey, String storeAppId) {
+
+        /** The app id given, whichever field holds it. */
+        public String appId() {
+            String id = storeAppId != null && !storeAppId.isBlank() ? storeAppId : appleAppId;
+            return id == null || id.isBlank() ? null : id.trim();
+        }
     }
 
     public record WatchUpdate(Boolean active, AlertRule rule) {

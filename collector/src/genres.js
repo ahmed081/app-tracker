@@ -1,6 +1,8 @@
 // Keeps the `genre` table in line with Apple's genre tree.
 // New genres arrive DISABLED. Your `enabled` switch is never touched.
 // Genres missing from Apple's tree get available_on_apple = false (never deleted).
+// Only Apple's genres are touched: Google Play's categories (store = 'play')
+// are seeded by db/play.sql and never synced from Apple.
 
 import { withTransaction } from './db.js';
 import { buildGenreTreeUrl, parseGenreTree } from './apple/genres.js';
@@ -30,14 +32,15 @@ export async function syncGenresFromBody(body, now = new Date()) {
                 available_on_apple = true,
                 synced_at = EXCLUDED.synced_at,
                 updated_at = now()
+            WHERE genre.store = 'apple'
          RETURNING (xmax = 0) AS inserted`,
         [g.id, g.name, g.parentId, now],
       );
-      if (rows[0].inserted) added += 1;
+      if (rows[0]?.inserted) added += 1;
     }
     const { rowCount: removed } = await db.query(
       `UPDATE genre SET available_on_apple = false, updated_at = now()
-       WHERE available_on_apple AND NOT (id = ANY($1::int[]))`,
+       WHERE available_on_apple AND store = 'apple' AND NOT (id = ANY($1::int[]))`,
       [genres.map((g) => g.id)],
     );
     return { total: genres.length, added, removed };

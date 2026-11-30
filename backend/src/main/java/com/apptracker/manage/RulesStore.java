@@ -1,6 +1,7 @@
 package com.apptracker.manage;
 
 import com.apptracker.config.AppProperties;
+import com.apptracker.config.Stores;
 import com.apptracker.events.EngineModel;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -15,17 +16,19 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * The event rules in force: application.yml defaults, overridden by the
- * {@code setting.event_rules} row when the Settings menu saved one. Cached for 15 seconds.
+ * The event rules in force, per store (Milestone 11): application.yml defaults,
+ * overridden by the store's {@code setting} row when the Settings menu saved one
+ * ({@code event_rules} for Apple, as before; {@code event_rules_play} for Google Play).
+ * Cached for 15 seconds per store.
  */
 @Component
 public class RulesStore {
 
-    static final String KEY = "event_rules";
     private static final Duration CACHE_FOR = Duration.ofSeconds(15);
     private static final Logger log = LoggerFactory.getLogger(RulesStore.class);
     private static final ObjectMapper JSON = new ObjectMapper()
@@ -35,12 +38,13 @@ public class RulesStore {
     public record Saved(EventRules rules, Instant updatedAt) {
     }
 
+    private record Cached(EngineModel.Config config, Instant at) {
+    }
+
     private final NamedParameterJdbcTemplate jdbc;
     private final Clock clock;
     private final EngineModel.Config defaults;
-
-    private EngineModel.Config cached;
-    private Instant cachedAt = Instant.EPOCH;
+    private final Map<String, Cached> cache = new HashMap<>();
 
     public RulesStore(NamedParameterJdbcTemplate jdbc, Clock clock, AppProperties props) {
         this.jdbc = jdbc;
@@ -48,50 +52,54 @@ public class RulesStore {
         this.defaults = props.events().toEngineConfig();
     }
 
-    /** The engine configuration to use now. */
-    public synchronized EngineModel.Config current() {
+    /** The engine configuration to use now for a store's charts. */
+    public synchronized EngineModel.Config current(String store) {
+        String s = Stores.of(store);
         Instant now = clock.instant();
-        if (cached == null || now.isAfter(cachedAt.plus(CACHE_FOR))) {
-            cached = saved().map(s -> s.rules().applyTo(defaults)).orElse(defaults);
-            cachedAt = now;
+        Cached c = cache.get(s);
+        if (c == null || now.isAfter(c.at().plus(CACHE_FOR))) {
+            c = new Cached(saved(s).map(x -> x.rules().applyTo(defaults)).orElse(defaults), now);
+            cache.put(s, c);
         }
-        return cached;
+        return c.config();
     }
 
+    /** The application.yml defaults, the same for both stores. */
     public EngineModel.Config defaults() {
         return defaults;
     }
 
-    public Optional<Saved> saved() {
+    public Optional<Saved> saved(String store) {
         try {
             return jdbc.query("SELECT value::text AS value, updated_at FROM setting WHERE key = :key",
-                    Map.of("key", KEY), (rs, i) -> {
+                    Map.of("key", Stores.rulesKey(store)), (rs, i) -> {
                         Timestamp t = rs.getTimestamp("updated_at");
                         return new Saved(parse(rs.getString("value")), t == null ? null : t.toInstant());
                     }).stream().findFirst();
         } catch (RuntimeException e) {
             // Unreadable row or missing table (db/management.sql not applied yet): keep the defaults.
-            log.warn("event rules: using application.yml defaults ({})", e.getMessage());
+            log.warn("event rules ({}): using application.yml defaults ({})", store, e.getMessage());
             return Optional.empty();
         }
     }
 
-    public synchronized void save(EventRules rules) {
+    public synchronized void save(String store, EventRules rules) {
         try {
             jdbc.update("""
                     INSERT INTO setting (key, value, updated_at) VALUES (:key, CAST(:value AS jsonb), now())
                     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
-                    """, new MapSqlParameterSource("key", KEY).addValue("value", JSON.writeValueAsString(rules)));
+                    """, new MapSqlParameterSource("key", Stores.rulesKey(store))
+                    .addValue("value", JSON.writeValueAsString(rules)));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
-        cached = null;
+        cache.remove(Stores.of(store));
     }
 
     /** Back to the application.yml defaults. */
-    public synchronized void reset() {
-        jdbc.update("DELETE FROM setting WHERE key = :key", Map.of("key", KEY));
-        cached = null;
+    public synchronized void reset(String store) {
+        jdbc.update("DELETE FROM setting WHERE key = :key", Map.of("key", Stores.rulesKey(store)));
+        cache.remove(Stores.of(store));
     }
 
     /** Missing fields keep their default, so older saved rows stay readable. */

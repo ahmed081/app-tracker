@@ -107,10 +107,19 @@ public final class RadarModel {
     public record ThemeRequest(String name, List<String> keywords, Boolean active) {
     }
 
-    /** {active: true} hides the app from the Radar, {active: false} shows it again. */
-    public record DismissRequest(String appleAppId, Boolean active) {
+    /**
+     * {active: true} hides the app from the Radar, {active: false} shows it again. The app is
+     * given by appleAppId (older clients) or storeAppId (Apple App ID or Play package name).
+     */
+    public record DismissRequest(String appleAppId, Boolean active, String storeAppId) {
+
+        public String appId() {
+            String id = storeAppId != null && !storeAppId.isBlank() ? storeAppId : appleAppId;
+            return id == null || id.isBlank() ? null : id.trim();
+        }
     }
 
+    /** @param appleAppId the id given in the request (either store's form) */
     public record Dismissal(String appleAppId, boolean active) {
     }
 }

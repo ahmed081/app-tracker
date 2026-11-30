@@ -1,5 +1,6 @@
 package com.apptracker.radar;
 
+import com.apptracker.config.Stores;
 import com.apptracker.radar.RadarModel.DismissRequest;
 import com.apptracker.radar.RadarModel.Dismissal;
 import com.apptracker.radar.RadarModel.RadarResponse;
@@ -43,8 +44,9 @@ public class RadarController {
                                @RequestParam(defaultValue = RadarService.DEFAULT_WINDOW) String window,
                                @RequestParam(defaultValue = "true") boolean hideKnown,
                                @RequestParam(defaultValue = "false") boolean showDismissed,
-                               @RequestParam(defaultValue = "4") int minScore) {
-        return service.radar(country, genre, window, hideKnown, showDismissed, minScore);
+                               @RequestParam(defaultValue = "4") int minScore,
+                               @RequestParam(required = false) String store) {
+        return service.radar(Stores.of(store), country, genre, window, hideKnown, showDismissed, minScore);
     }
 
     /** Every theme, switched off ones included. */
@@ -64,7 +66,7 @@ public class RadarController {
         return service.updateTheme(id, body);
     }
 
-    /** {appleAppId, active}: true hides the app from the Radar, false shows it again. */
+    /** {appleAppId or storeAppId, active}: true hides the app from the Radar, false shows it again. */
     @PostMapping("/dismiss")
     public Dismissal dismiss(@RequestBody DismissRequest body) {
         return service.dismiss(body);

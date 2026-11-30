@@ -12,14 +12,16 @@ import { Notice } from '@/components/ui/Notice';
 import { Panel } from '@/components/ui/Panel';
 import { Switch } from '@/components/ui/Switch';
 import { EmptyState } from '@/components/ui/States';
-import { Loaded, NO_PARAMS, SaveError } from './shared';
+import { Loaded, SaveError } from './shared';
+import { useInStore } from '@/features/store/useStore';
 
 export function CountriesPage() {
+  const inStore = useInStore();
   const { t } = useTranslation();
   const f = useFormat();
-  const countries = useResource('manageCountries', NO_PARAMS);
-  const genres = useResource('manageGenres', NO_PARAMS);
-  const tracking = useResource('manageTracking', NO_PARAMS);
+  const countries = useResource('manageCountries', inStore);
+  const genres = useResource('manageGenres', inStore);
+  const tracking = useResource('manageTracking', inStore);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -44,6 +46,7 @@ export function CountriesPage() {
 function CountryRow({ country, countries, genres, trackings }: {
   country: ManagedCountry; countries: ManagedCountry[]; genres: ManagedGenre[]; trackings: Tracking[];
 }) {
+  const inStore = useInStore();
   const { t } = useTranslation();
   const f = useFormat();
   const save = useMutation('updateCountry', `country:${country.code}`);
@@ -59,7 +62,7 @@ function CountryRow({ country, countries, genres, trackings }: {
       return;
     }
     setConfirming(false);
-    save.run({ code: country.code, enabled });
+    save.run({ ...inStore, code: country.code, enabled });
   };
 
   return (
@@ -94,6 +97,7 @@ function CountryRow({ country, countries, genres, trackings }: {
 }
 
 function AddCountryForm({ existing }: { existing: ManagedCountry[] }) {
+  const inStore = useInStore();
   const { t } = useTranslation();
   const f = useFormat();
   const add = useMutation('addCountry');
@@ -122,7 +126,7 @@ function AddCountryForm({ existing }: { existing: ManagedCountry[] }) {
     e.preventDefault();
     const found = validateCountry({ code, name }, existing);
     setErrors(found);
-    if (Object.keys(found).length === 0) add.run({ code: code.trim().toLowerCase(), name: name.trim(), enabled });
+    if (Object.keys(found).length === 0) add.run({ ...inStore, code: code.trim().toLowerCase(), name: name.trim(), enabled });
   };
 
   const fieldError = (field: string) => (errors[field] ? t(errors[field]!) : add.fieldErrors[field]);

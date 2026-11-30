@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ import java.util.Set;
 /**
  * Milestone 5: turns each new VALID snapshot into events, app states and tier
  * intervals, in slot order. Everything it writes is derived and can be rebuilt.
+ * Each chart uses the event rules of its store (Milestone 11).
  */
 @Service
 public class EventProcessor {
@@ -52,9 +54,10 @@ public class EventProcessor {
 
     /** Process every pending snapshot of every chart. Returns the number processed. */
     public synchronized int processAll() {
-        EventEngine engine = new EventEngine(rules.current());
+        Map<String, EventEngine> engines = new HashMap<>();
         int total = 0;
         for (long chartId : repo.chartsWithPendingSnapshots()) {
+            EventEngine engine = engines.computeIfAbsent(repo.chartStore(chartId), s -> new EventEngine(rules.current(s)));
             if (repo.needsRebuild(chartId)) {
                 log.info("chart {}: older snapshot arrived, rebuilding its events", chartId);
                 total += rebuild(chartId, engine);
@@ -70,7 +73,7 @@ public class EventProcessor {
      * events are marked as already notified, so a rebuild never sends alerts.
      */
     public synchronized int rebuild(long chartId) {
-        return rebuild(chartId, new EventEngine(rules.current()));
+        return rebuild(chartId, new EventEngine(rules.current(repo.chartStore(chartId))));
     }
 
     private int rebuild(long chartId, EventEngine engine) {

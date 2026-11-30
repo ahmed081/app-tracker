@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import type { Chart } from '@/api/types';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { chartPath, pickableCharts } from '@/domain/charts';
-import { preferencesActions, WINDOWS, type TimeWindow } from '@/features/preferences/preferencesSlice';
+import { pickableCharts } from '@/domain/charts';
+import { WINDOWS, type TimeWindow } from '@/features/preferences/preferencesSlice';
+import { usePartPreferences, useStorePaths } from '@/features/store/useStore';
 import { flag, useFormat } from '@/i18n/format';
 import { Select } from '@/components/ui/Select';
 import { Combobox } from '@/components/ui/Combobox';
@@ -18,18 +18,17 @@ import { FollowButton } from '@/components/app/FollowButton';
 export function ChartToolbar({ charts: all, chart, showWindow = true }: { charts: Chart[]; chart: Chart; showWindow?: boolean }) {
   const { t } = useTranslation();
   const f = useFormat();
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const timeWindow = useAppSelector((s) => s.preferences.window);
+  const { window: timeWindow, setWindow, setChart } = usePartPreferences();
+  const paths = useStorePaths();
   const charts = pickableCharts(all, chart);
 
   const goTo = (next: Chart | undefined) => {
     if (!next || next.key === chart.key) return;
-    dispatch(preferencesActions.chartSelected(next.key));
-    if (location.pathname.startsWith('/charts/')) {
-      const suffix = location.pathname.endsWith('/movers') ? '/movers' : '';
-      navigate(`${chartPath(next.key)}${suffix}`);
+    setChart(next.key);
+    if (location.pathname.includes('/charts/')) {
+      navigate(location.pathname.endsWith('/movers') ? paths.movers(next.key) : paths.chart(next.key));
     }
   };
 
@@ -58,7 +57,7 @@ export function ChartToolbar({ charts: all, chart, showWindow = true }: { charts
           <span aria-hidden className="text-[12px] text-ink-3">{t('window.label')}</span>
           <SegmentedControl label={t('window.label')} value={timeWindow}
             options={WINDOWS.map((w) => ({ value: w, label: t(`window.short.${w}`) }))}
-            onChange={(w: TimeWindow) => dispatch(preferencesActions.windowChanged(w))} />
+            onChange={(w: TimeWindow) => setWindow(w)} />
         </div>
       )}
       <div className="ms-auto flex flex-wrap items-center gap-3">

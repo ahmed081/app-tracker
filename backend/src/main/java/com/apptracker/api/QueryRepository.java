@@ -10,6 +10,7 @@ import com.apptracker.api.ApiModel.ListingVersion;
 import com.apptracker.api.ApiModel.Point;
 import com.apptracker.api.ApiModel.RatingPoint;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.apptracker.config.Stores;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -40,7 +41,7 @@ public class QueryRepository {
     }
 
     public record AppRow(long id, String appleAppId, String bundleId, String developer, String developerAppleId,
-                         String releaseDate, Instant firstSeenAt, Instant lastSeenAt) {
+                         String releaseDate, Instant firstSeenAt, Instant lastSeenAt, String store, String storeAppId) {
     }
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -54,7 +55,7 @@ public class QueryRepository {
 
     private static final String CHART_SQL = """
             SELECT vc.id, vc.chart_key, vc.country_code, vc.country_name, vc.genre_id, vc.genre_name, vc.chart_type,
-                   vc.active, vc.interval_minutes, vc.last_valid_snapshot_at, vc.last_attempt_at,
+                   vc.active, vc.interval_minutes, vc.last_valid_snapshot_at, vc.last_attempt_at, vc.store,
                    (SELECT max(slot_start) FROM snapshot s
                      WHERE s.chart_id = vc.id AND s.status = 'VALID' AND s.processed_at IS NOT NULL) AS as_of,
                    (vc.last_valid_snapshot_at IS NULL
@@ -75,12 +76,14 @@ public class QueryRepository {
                 instant(rs, "as_of"),
                 instant(rs, "last_valid_snapshot_at"),
                 instant(rs, "last_attempt_at"),
-                rs.getBoolean("active") && rs.getBoolean("delayed")));
+                rs.getBoolean("active") && rs.getBoolean("delayed"),
+                rs.getString("store")));
     }
 
-    public List<ApiModel.Chart> charts() {
-        return jdbc.query(CHART_SQL + " ORDER BY vc.country_code, vc.genre_name, vc.chart_type", Map.of(),
-                (rs, i) -> mapChart(rs).chart());
+    /** One store's charts. */
+    public List<ApiModel.Chart> charts(String store) {
+        return jdbc.query(CHART_SQL + " WHERE vc.store = :store ORDER BY vc.country_code, vc.genre_name, vc.chart_type",
+                Map.of("store", store), (rs, i) -> mapChart(rs).chart());
     }
 
     public Optional<ChartRow> chart(String country, int genreId, String chartType) {
@@ -150,8 +153,8 @@ public class QueryRepository {
         Map<Long, AppCard> out = new HashMap<>();
         if (appIds.isEmpty()) return out;
         jdbc.query("""
-                SELECT a.id, a.apple_app_id,
-                       COALESCE(l.name, m.name, a.apple_app_id) AS name,
+                SELECT a.id, a.apple_app_id, a.store, a.store_app_id,
+                       COALESCE(l.name, m.name, a.store_app_id) AS name,
                        COALESCE(m.developer_name, d.name) AS developer,
                        COALESCE(m.icon_url, l.icon_url) AS icon_url,
                        rt.rating, rt.rating_count
@@ -168,7 +171,9 @@ public class QueryRepository {
                     rs.getString("developer"),
                     rs.getString("icon_url"),
                     rs.getBigDecimal("rating"),
-                    (Integer) rs.getObject("rating_count")));
+                    (Integer) rs.getObject("rating_count"),
+                    rs.getString("store"),
+                    rs.getString("store_app_id")));
         });
         return out;
     }
@@ -326,16 +331,21 @@ public class QueryRepository {
 
     // ------------------------------------------------------------------ apps
 
-    public Optional<AppRow> app(String appleAppId) {
+    /** An app by its store id: an Apple App ID (digits) or a Google Play package name. */
+    public Optional<AppRow> app(String storeAppId) {
+        String store = Stores.ofAppId(storeAppId);
+        if (store == null) return Optional.empty();
         return jdbc.query("""
                 SELECT a.id, a.apple_app_id, a.bundle_id, d.name AS developer, d.apple_developer_id,
-                       to_char(a.release_date, 'YYYY-MM-DD') AS release_date, a.first_seen_at, a.last_seen_at
+                       to_char(a.release_date, 'YYYY-MM-DD') AS release_date, a.first_seen_at, a.last_seen_at,
+                       a.store, a.store_app_id
                 FROM app a LEFT JOIN developer d ON d.id = a.developer_id
-                WHERE a.apple_app_id = :id
-                """, Map.of("id", appleAppId), (rs, i) -> new AppRow(
+                WHERE a.store = :store AND a.store_app_id = :id
+                """, Map.of("store", store, "id", storeAppId.trim()), (rs, i) -> new AppRow(
                 rs.getLong("id"), rs.getString("apple_app_id"), rs.getString("bundle_id"), rs.getString("developer"),
                 rs.getString("apple_developer_id"), rs.getString("release_date"),
-                instant(rs, "first_seen_at"), instant(rs, "last_seen_at"))).stream().findFirst();
+                instant(rs, "first_seen_at"), instant(rs, "last_seen_at"),
+                rs.getString("store"), rs.getString("store_app_id"))).stream().findFirst();
     }
 
     /** Latest listing (from the chart feed) merged with the latest Lookup details, per country. */
@@ -350,7 +360,7 @@ public class QueryRepository {
                        COALESCE(m.price, l.price_amount) AS price, COALESCE(m.currency, l.currency) AS currency,
                        m.age_rating, m.version, m.version_released_at, m.release_notes, m.size_bytes, m.languages,
                        CAST(m.screenshot_urls AS text) AS screenshot_urls,
-                       rt.rating, rt.rating_count, chk.status AS details_status, chk.last_checked_at
+                       rt.rating, rt.rating_count, chk.status AS details_status, chk.last_checked_at, m.installs_min
                 FROM countries c
                 LEFT JOIN v_app_listing_latest  l   ON l.app_id = :app  AND l.country_code = c.country_code
                 LEFT JOIN v_app_metadata_latest m   ON m.app_id = :app  AND m.country_code = c.country_code
@@ -376,7 +386,8 @@ public class QueryRepository {
                 rs.getBigDecimal("rating"),
                 (Integer) rs.getObject("rating_count"),
                 rs.getString("details_status"),
-                instant(rs, "last_checked_at")));
+                instant(rs, "last_checked_at"),
+                (Long) rs.getObject("installs_min")));
     }
 
     /** Performance of an app in every chart it has appeared in. */
@@ -486,8 +497,8 @@ public class QueryRepository {
                         rs.getBigDecimal("rating"), (Integer) rs.getObject("rating_count")));
     }
 
-    /** Apps whose name or developer matches, with their current rank in each chart. */
-    public List<ApiModel.SearchResult> search(String q, int limit) {
+    /** One store's apps whose name or developer matches, or whose id is exactly q, with their current ranks. */
+    public List<ApiModel.SearchResult> search(String q, int limit, String store) {
         String like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         List<Long> ids = new ArrayList<>();
         List<String> countries = new ArrayList<>();
@@ -497,11 +508,13 @@ public class QueryRepository {
                 LEFT JOIN v_app_listing_latest l ON l.app_id = a.id
                 LEFT JOIN v_app_metadata_latest m ON m.app_id = a.id
                 LEFT JOIN developer d ON d.id = a.developer_id
-                WHERE l.name ILIKE :like OR m.name ILIKE :like OR d.name ILIKE :like
-                   OR a.apple_app_id = :exact OR a.bundle_id = :exact
+                WHERE (l.name ILIKE :like OR m.name ILIKE :like OR d.name ILIKE :like
+                       OR a.store_app_id = :exact OR a.bundle_id = :exact)
+                  AND a.store = :store
                 ORDER BY a.id, a.last_seen_at DESC
                 LIMIT :limit
-                """, new MapSqlParameterSource("like", like).addValue("exact", q).addValue("limit", limit), rs -> {
+                """, new MapSqlParameterSource("like", like).addValue("exact", q).addValue("limit", limit)
+                .addValue("store", store), rs -> {
             ids.add(rs.getLong("id"));
             countries.add(rs.getString("country"));
         });
