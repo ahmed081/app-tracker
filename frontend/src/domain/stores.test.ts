@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   appIdOf, legacyTarget, storeFromSlug, storeOfAppId, storeOfChartKey, storeOfPath, storePaths, switchTarget,
@@ -34,6 +36,24 @@ describe('stores', () => {
     expect(legacyTarget('/apps/123', '?chart=a')).toBe('/app-store/apps/123?chart=a');
     expect(legacyTarget('/apps/com.x.y')).toBe('/google-play/apps/com.x.y');
     expect(legacyTarget('/settings/status')).toBe('/app-store/settings/status');
+  });
+
+  it('are never written by hand in pages and components (an absolute path leaves the Google Play part)', () => {
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (name.endsWith('.tsx')) files.push(p);
+      }
+    };
+    walk(join(__dirname, '..', 'pages'));
+    walk(join(__dirname, '..', 'components'));
+    // to="/x", to={`/x`}, href="/x", navigate('/x'): an absolute path written by hand.
+    const handWritten = /\b(to|href)=(\{\s*)?["'`]\/(?!\/)|navigate\(\s*["'`]\//;
+    const offenders = files.flatMap((f) => readFileSync(f, 'utf8').split('\n')
+      .map((line, i) => (handWritten.test(line) ? `${f}:${i + 1}` : null)).filter(Boolean));
+    expect(offenders).toEqual([]);
   });
 
   it('switch parts: lists keep their place, charts and apps go home', () => {
