@@ -127,13 +127,15 @@ public class PlayRepository {
     public void saveReviews(long appId, String country, List<Review> reviews) {
         for (Review r : reviews) {
             jdbc.update("""
-                    INSERT INTO play_review_text (review_id, app_id, country_code, date, score, text, version, thumbs_up, replied)
-                    VALUES (:id, :app, :country, :date, :score, :text, :version, :thumbs, :replied)
+                    INSERT INTO play_review_text (review_id, app_id, country_code, date, score, text, version, thumbs_up, replied, reply_at)
+                    VALUES (:id, :app, :country, :date, :score, :text, :version, :thumbs, :replied, :replyAt)
                     ON CONFLICT (review_id) DO UPDATE SET thumbs_up = EXCLUDED.thumbs_up,
-                        replied = play_review_text.replied OR EXCLUDED.replied
+                        replied = play_review_text.replied OR EXCLUDED.replied,
+                        reply_at = COALESCE(EXCLUDED.reply_at, play_review_text.reply_at)
                     """, new MapSqlParameterSource("id", r.id()).addValue("app", appId).addValue("country", country)
                     .addValue("date", odt(r.date())).addValue("score", r.score()).addValue("text", r.text())
-                    .addValue("version", r.version()).addValue("thumbs", r.thumbsUp()).addValue("replied", r.replied()));
+                    .addValue("version", r.version()).addValue("thumbs", r.thumbsUp()).addValue("replied", r.replied())
+                    .addValue("replyAt", r.replyAt() == null ? null : odt(r.replyAt())));
         }
     }
 

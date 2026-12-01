@@ -215,7 +215,11 @@
     "range": "الفترة",
     "showTable": "عرض البيانات كجدول",
     "steady": "ثبت في {{rank}} خلال {{period}}.",
-    "title": "سجل الترتيب"
+    "title": "سجل الترتيب",
+    "listing": {
+      "title": "تغيّر العنوان:",
+      "icon": "تغيّرت الأيقونة"
+    }
   },
   "manage": {
     "title": "الإعدادات",
@@ -1009,6 +1013,162 @@
         "DAYS": "من {{min}} إلى {{max}} يومًا",
         "INT": "من {{min}} إلى {{max}}"
       }
+    }
+  },
+  "playPage": {
+    "thisApp": "هذا التطبيق",
+    "notRanked": "غير مصنّف",
+    "growth7d": "{{percent}}% في 7 أيام",
+    "daysAgo_zero": "اليوم",
+    "daysAgo_one": "قبل يوم واحد",
+    "daysAgo_two": "قبل يومين",
+    "daysAgo_few": "قبل {{count}} أيام",
+    "daysAgo_many": "قبل {{count}} يومًا",
+    "daysAgo_other": "قبل {{count}} يوم",
+    "glance": {
+      "label": "نظرة سريعة",
+      "installs": "{{value}} تثبيت",
+      "updated_zero": "حُدّث اليوم",
+      "updated_one": "حُدّث قبل يوم واحد",
+      "updated_two": "حُدّث قبل يومين",
+      "updated_few": "حُدّث قبل {{count}} أيام",
+      "updated_many": "حُدّث قبل {{count}} يومًا",
+      "updated_other": "حُدّث قبل {{count}} يوم"
+    },
+    "ranks": {
+      "title": "أين يظهر في التصنيفات",
+      "hint": "الترتيب الحالي في كل تصنيفات Google Play المتابَعة، في كل الدول.",
+      "chart": "التصنيف",
+      "best30d": "الأفضل خلال 30 يومًا",
+      "none": "غير مصنّف حاليًا في أي تصنيف متابَع.",
+      "showUnranked_zero": "لا توجد تصنيفات أخرى",
+      "showUnranked_one": "عرض تصنيف واحد لا يظهر فيه",
+      "showUnranked_two": "عرض تصنيفين لا يظهر فيهما",
+      "showUnranked_few": "عرض {{count}} تصنيفات لا يظهر فيها",
+      "showUnranked_many": "عرض {{count}} تصنيفًا لا يظهر فيها",
+      "showUnranked_other": "عرض {{count}} تصنيف لا يظهر فيها",
+      "hideUnranked": "إخفاء التصنيفات التي لا يظهر فيها"
+    },
+    "launch": {
+      "title": "الإطلاق",
+      "upcoming_zero": "في التسجيل المسبق منذ {{date}} (اليوم)",
+      "upcoming_one": "في التسجيل المسبق منذ {{date}} (يوم واحد)",
+      "upcoming_two": "في التسجيل المسبق منذ {{date}} (يومان)",
+      "upcoming_few": "في التسجيل المسبق منذ {{date}} ({{count}} أيام)",
+      "upcoming_many": "في التسجيل المسبق منذ {{date}} ({{count}} يومًا)",
+      "upcoming_other": "في التسجيل المسبق منذ {{date}} ({{count}} يوم)",
+      "launched_zero": "أُطلق اليوم ({{date}})",
+      "launched_one": "أُطلق قبل يوم واحد ({{date}})",
+      "launched_two": "أُطلق قبل يومين ({{date}})",
+      "launched_few": "أُطلق قبل {{count}} أيام ({{date}})",
+      "launched_many": "أُطلق قبل {{count}} يومًا ({{date}})",
+      "launched_other": "أُطلق قبل {{count}} يوم ({{date}})",
+      "dayOne": "المرتبة {{rank}} في {{category}} في اليوم الأول"
+    },
+    "compare": {
+      "title": "مقارنة بتطبيقات مشابهة",
+      "hint": "تطبيقات يعدّها Google مشابهة. الترتيب في {{chart}}.",
+      "hintNoChart": "تطبيقات يعدّها Google مشابهة.",
+      "none": "لا يعرض Google تطبيقات مشابهة بعد.",
+      "app": "التطبيق",
+      "rating": "التقييم",
+      "updated": "آخر تحديث",
+      "business": "الإعلانات والمشتريات"
+    },
+    "reviews": {
+      "title": "ماذا يقول اللاعبون",
+      "none": "لم تُجمع مراجعات خلال آخر 30 يومًا.",
+      "perDay_zero": "لا مراجعات خلال 30 يومًا",
+      "perDay_one": "مراجعة واحدة خلال 30 يومًا، يوميًا",
+      "perDay_two": "مراجعتان خلال 30 يومًا، يوميًا",
+      "perDay_few": "{{count}} مراجعات خلال 30 يومًا، يوميًا",
+      "perDay_many": "{{count}} مراجعة خلال 30 يومًا، يوميًا",
+      "perDay_other": "{{count}} مراجعة خلال 30 يومًا، يوميًا",
+      "sinceUpdate": "منذ آخر تحديث (v{{version}})",
+      "oneStar": "مراجعات النجمة الواحدة: {{after}}% الآن، {{before}}% قبل",
+      "replies": "ردود المطوّر",
+      "replyShare": "رُدّ على {{percent}}% من المراجعات",
+      "medianReply": "الرد المعتاد بعد {{time}}",
+      "complaints": "أبرز الشكاوى (1–2★)",
+      "praise": "أبرز الإشادات (4–5★)",
+      "noTerms": "لا توجد مراجعات كافية بعد."
+    },
+    "listing": {
+      "title": "تغييرات صفحة المتجر",
+      "hint": "العنوان والوصف القصير والصور والفيديو والوصف، كما رآها المتتبّع.",
+      "none": "لم تُرصد تغييرات بعد.",
+      "before": "قبل",
+      "after": "بعد",
+      "descriptionLater": "التغيير في جزء لاحق من الوصف.",
+      "field": {
+        "title": "العنوان",
+        "summary": "الوصف القصير",
+        "icon": "الأيقونة",
+        "headerImage": "صورة العرض",
+        "screenshots": "لقطات الشاشة",
+        "video": "الفيديو",
+        "description": "الوصف"
+      }
+    },
+    "developer": {
+      "title": "ألعاب المطوّر",
+      "page": "المطوّر",
+      "portfolio": "الألعاب",
+      "games_zero": "لا ألعاب",
+      "games_one": "لعبة واحدة",
+      "games_two": "لعبتان",
+      "games_few": "{{count}} ألعاب",
+      "games_many": "{{count}} لعبة",
+      "games_other": "{{count}} لعبة",
+      "inCharts_zero": "لا شيء في التصنيفات المتابَعة",
+      "inCharts_one": "واحدة في التصنيفات المتابَعة",
+      "inCharts_two": "اثنتان في التصنيفات المتابَعة",
+      "inCharts_few": "{{count}} في التصنيفات المتابَعة",
+      "inCharts_many": "{{count}} في التصنيفات المتابَعة",
+      "inCharts_other": "{{count}} في التصنيفات المتابَعة",
+      "newest": "الأحدث:",
+      "sort": "الترتيب",
+      "sortBy": {
+        "newest": "الأحدث",
+        "rank": "أفضل ترتيب",
+        "installs": "الأكثر تثبيتًا"
+      },
+      "filter": "عرض",
+      "filterBy": {
+        "all": "الكل",
+        "charted": "في التصنيفات",
+        "new": "جديدة",
+        "preregistration": "تسجيل مسبق"
+      },
+      "released": "تاريخ الإصدار",
+      "status": "الحالة",
+      "firstSeen": "أول ظهور",
+      "statusOf": {
+        "NEW": "جديدة",
+        "PREREGISTRATION": "تسجيل مسبق",
+        "NOT_IN_CHARTS": "خارج التصنيفات"
+      },
+      "none": "لم يُعثر على ألعاب.",
+      "seeAll": "عرض الكل",
+      "notFound": "هذا المطوّر غير معروف للمتتبّع.",
+      "trackedSince": "رآه المتتبّع أول مرة في {{date}}",
+      "website": "الموقع",
+      "rankChart": "ترتيب الألعاب المصنّفة",
+      "rankChartHint": "أفضل ترتيب يوميًا، آخر 30 يومًا، أفضل 8 ألعاب.",
+      "noRanks": "لم تظهر أي من هذه الألعاب في التصنيفات خلال آخر 30 يومًا.",
+      "timeline": "الإصدارات حسب الشهر",
+      "released_n_zero": "لا إصدارات",
+      "released_n_one": "إصدار واحد",
+      "released_n_two": "إصداران",
+      "released_n_few": "{{count}} إصدارات",
+      "released_n_many": "{{count}} إصدارًا",
+      "released_n_other": "{{count}} إصدار",
+      "prereg_n_zero": "لا تسجيل مسبق",
+      "prereg_n_one": "تسجيل مسبق واحد",
+      "prereg_n_two": "تسجيلان مسبقان",
+      "prereg_n_few": "{{count}} تسجيلات مسبقة",
+      "prereg_n_many": "{{count}} تسجيلًا مسبقًا",
+      "prereg_n_other": "{{count}} تسجيل مسبق"
     }
   }
 }

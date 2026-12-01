@@ -203,7 +203,11 @@
     "range": "Period",
     "showTable": "Show the data as a table",
     "steady": "Held at {{rank}} over {{period}}.",
-    "title": "Ranking history"
+    "title": "Ranking history",
+    "listing": {
+      "title": "Title changed:",
+      "icon": "Icon changed"
+    }
   },
   "manage": {
     "title": "Settings",
@@ -901,6 +905,122 @@
         "DAYS": "{{min}} to {{max}} days",
         "INT": "{{min}} to {{max}}"
       }
+    }
+  },
+  "playPage": {
+    "thisApp": "This app",
+    "notRanked": "Not ranked",
+    "growth7d": "{{percent}}% in 7 days",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago",
+    "glance": {
+      "label": "At a glance",
+      "installs": "{{value}} installs",
+      "updated_one": "Updated {{count}} day ago",
+      "updated_other": "Updated {{count}} days ago"
+    },
+    "ranks": {
+      "title": "Where it ranks",
+      "hint": "Current rank in every tracked Google Play chart, all countries.",
+      "chart": "Chart",
+      "best30d": "Best in 30 days",
+      "none": "Not ranked in any tracked chart right now.",
+      "showUnranked_one": "Show {{count}} chart where it is not ranked",
+      "showUnranked_other": "Show {{count}} charts where it is not ranked",
+      "hideUnranked": "Hide charts where it is not ranked"
+    },
+    "launch": {
+      "title": "Launch",
+      "upcoming_one": "In pre-registration since {{date}} ({{count}} day)",
+      "upcoming_other": "In pre-registration since {{date}} ({{count}} days)",
+      "launched_one": "Launched {{count}} day ago ({{date}})",
+      "launched_other": "Launched {{count}} days ago ({{date}})",
+      "dayOne": "{{rank}} in {{category}} on day 1"
+    },
+    "compare": {
+      "title": "Compare with similar apps",
+      "hint": "Apps Google lists as similar. Ranks in {{chart}}.",
+      "hintNoChart": "Apps Google lists as similar.",
+      "none": "Google lists no similar apps yet.",
+      "app": "App",
+      "rating": "Rating",
+      "updated": "Updated",
+      "business": "Ads and purchases"
+    },
+    "reviews": {
+      "title": "What players say",
+      "none": "No reviews collected in the last 30 days.",
+      "perDay_one": "{{count}} review in 30 days, per day",
+      "perDay_other": "{{count}} reviews in 30 days, per day",
+      "sinceUpdate": "Since the last update (v{{version}})",
+      "oneStar": "One-star reviews: {{after}}% now, {{before}}% before",
+      "replies": "Developer replies",
+      "replyShare": "{{percent}}% of reviews answered",
+      "medianReply": "typical reply after {{time}}",
+      "complaints": "Top complaints (1–2★)",
+      "praise": "Top praise (4–5★)",
+      "noTerms": "Not enough reviews yet."
+    },
+    "listing": {
+      "title": "Store listing changes",
+      "hint": "Title, short description, images, video and description, as seen by the tracker.",
+      "none": "No listing changes seen yet.",
+      "before": "Before",
+      "after": "After",
+      "descriptionLater": "The change is further down in the description.",
+      "field": {
+        "title": "Title",
+        "summary": "Short description",
+        "icon": "Icon",
+        "headerImage": "Feature graphic",
+        "screenshots": "Screenshots",
+        "video": "Video",
+        "description": "Description"
+      }
+    },
+    "developer": {
+      "title": "Developer's games",
+      "page": "Developer",
+      "portfolio": "Games",
+      "games_one": "{{count}} game",
+      "games_other": "{{count}} games",
+      "inCharts_one": "{{count}} in tracked charts",
+      "inCharts_other": "{{count}} in tracked charts",
+      "newest": "newest:",
+      "sort": "Sort",
+      "sortBy": {
+        "newest": "Newest",
+        "rank": "Best rank",
+        "installs": "Most installs"
+      },
+      "filter": "Show",
+      "filterBy": {
+        "all": "All",
+        "charted": "In charts",
+        "new": "New",
+        "preregistration": "Pre-registration"
+      },
+      "released": "Released",
+      "status": "Status",
+      "firstSeen": "First seen",
+      "statusOf": {
+        "NEW": "New",
+        "PREREGISTRATION": "Pre-registration",
+        "NOT_IN_CHARTS": "Not in charts"
+      },
+      "none": "No games found.",
+      "seeAll": "See all",
+      "notFound": "This developer is not known to the tracker.",
+      "trackedSince": "First seen by the tracker on {{date}}",
+      "website": "Website",
+      "rankChart": "Ranks of the charted games",
+      "rankChartHint": "Best rank per day, last 30 days, top 8 games.",
+      "noRanks": "None of these games ranked in the last 30 days.",
+      "timeline": "Releases by month",
+      "released_n_one": "{{count}} released",
+      "released_n_other": "{{count}} released",
+      "prereg_n_one": "{{count}} pre-registration",
+      "prereg_n_other": "{{count}} pre-registrations"
     }
   }
 }

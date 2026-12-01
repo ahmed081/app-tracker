@@ -56,6 +56,7 @@ before(async () => {
   await m.db.pool.query(await sql('play.sql'));
   // Milestone 11.1: the extras' tables (raw_play_details.requested_by is used by M11's details queue).
   await m.db.pool.query(await sql('play_extras.sql'));
+  await m.db.pool.query(await sql('play_app_page.sql'));
 });
 
 after(async () => {
@@ -317,6 +318,26 @@ test('play_extras.sql: safe to re-run, and neither role can delete', { skip }, a
   assert.deepEqual(p, { c_ins: true, b_ins: false, b_upd: true, b_derived: true, c_derived: false });
   assert.equal((await q(`SELECT count(*)::int AS n FROM information_schema.columns
                          WHERE table_name = 'raw_play_details' AND column_name = 'requested_by'`))[0].n, 1);
+});
+
+test('play_app_page.sql: safe to re-run, and neither role can delete', { skip }, async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const role of ['app_collector', 'app_backend']) {
+    await q(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN CREATE ROLE ${role} NOLOGIN; END IF; END $$`);
+  }
+  const page = await readFile(new URL('../db/play_app_page.sql', import.meta.url), 'utf8');
+  await m.db.pool.query(page);
+  await m.db.pool.query(page);
+  for (const role of ['app_collector', 'app_backend']) {
+    const [r] = await q(`SELECT has_table_privilege($1, 'play_listing_change', 'DELETE') AS del,
+                                has_table_privilege($1, 'play_listing_change', 'TRUNCATE') AS tr`, [role]);
+    assert.deepEqual(r, { del: false, tr: false }, role);
+  }
+  const [p] = await q(`SELECT has_table_privilege('app_backend', 'play_listing_change', 'INSERT') AS b_ins,
+                              has_table_privilege('app_collector', 'play_listing_change', 'INSERT') AS c_ins`);
+  assert.deepEqual(p, { b_ins: true, c_ins: false });
+  assert.equal((await q(`SELECT count(*)::int AS n FROM information_schema.columns
+                         WHERE table_name = 'play_review_text' AND column_name = 'reply_at'`))[0].n, 1);
 });
 
 test('Play extras: jobs within the budget, personal data stripped, pause after failures', { skip }, async () => {

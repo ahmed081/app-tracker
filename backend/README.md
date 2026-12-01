@@ -112,6 +112,13 @@ Google Play apps only (an Apple id is a 404). Everything is read from the daily 
 | `GET /api/play/apps/{package}/reviews?range=7d` | Daily review counts, score mix and developer replies, plus the latest texts; `language` says which sample it is |
 | `GET /api/play/upcoming?country=ph&category=` | Games in pre-registration, and games launched in the last 30 days |
 | `GET /api/play/suggest?country=ph&term=` | Search suggestions per day for a term, and the terms collected |
+| `GET /api/play/apps/{package}/glance?country=` | At-a-glance facts (installs and their 7-day growth, rating and rating-count growth, version and update date, content rating, ads, in-app purchase range, badges) and the launch status (`upcomingSince`, `launchedOn`, best rank on launch day) |
+| `GET /api/play/apps/{package}/ranks` | Current rank in every tracked Play chart (all countries), 7-day change, best in 30 days; `ranked` and `notRanked` |
+| `GET /api/play/apps/{package}/listing-changes?range=1y` | Store listing changes (title, summary, icon, feature graphic, screenshots, video, description's first 300 characters), newest first |
+| `GET /api/play/apps/{package}/compare` | This app and up to 8 similar apps: rank in this app's best chart, installs and growth, rating, update date, ads and purchases |
+| `GET /api/play/apps/{package}/review-insights?range=30d` | Daily reviews, one-star mix before and after the last update, reply share and median reply time, top complaint and praise terms with up to 3 example reviews |
+| `GET /api/play/developers/{id}?sort=newest\|rank\|installs&filter=all\|charted\|new\|preregistration&limit=&app=` | A developer's games (by Google developer id or name): summary, website only (no contact or legal details), status, rank, installs, first seen |
+| `GET /api/play/developers/{id}/ranks?range=30d` | Best rank per day of the developer's top 8 charted games |
 | `GET` / `PUT /api/play/extras` | The extras' settings with their definitions and limits, and the request usage (last hour, last 24 h per job, failures, paused jobs). `PUT` takes a partial body; 400 with field errors (`extras.reviews.maxPages`) |
 
 The Play events are computed at read time; the event engine and chart events are unchanged. On Google Play the Radar adds four reasons from these tables: JUST_LAUNCHED, INSTALLS_GROWING, SIMILAR_TO_HITS, REVIEWS_SURGE; Google's similar-app links also join Radar clusters. App Store results are unchanged.

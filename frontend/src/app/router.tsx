@@ -14,6 +14,7 @@ const partPages = (): RouteObject[] => [
   { path: 'apps/:appId', lazy: async () => ({ Component: (await import('@/pages/AppPage')).AppPage }) },
   { path: 'watchlist', lazy: async () => ({ Component: (await import('@/pages/WatchlistPage')).WatchlistPage }) },
   { path: 'radar', lazy: async () => ({ Component: (await import('@/pages/RadarPage')).RadarPage }) },
+  { path: 'developers/:developerId', lazy: async () => ({ Component: (await import('@/pages/DeveloperPage')).DeveloperPage }) },
   { path: 'upcoming', lazy: async () => ({ Component: (await import('@/pages/UpcomingPage')).UpcomingPage }) },
   { path: 'search', lazy: async () => ({ Component: (await import('@/pages/SearchPage')).SearchPage }) },
   {

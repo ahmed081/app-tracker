@@ -107,4 +107,73 @@ public final class PlayModel {
     public record ExtrasResponse(Map<String, Object> settings, List<PlayExtras.Definition> definitions,
                                  List<String> scopes, ExtrasUsage usage, Instant updatedAt) {
     }
+
+    // ============================================== app page (Milestone 11.2)
+
+    /**
+     * Items 1 and 7: everything of the at-a-glance bar, and the launch status; each field null when
+     * unknown. Growths in percent over 7 days. launchRank: best rank on the launch day (chart, rank).
+     */
+    public record Glance(String storeAppId, String country, String developerId, String developer, String developerWebsite,
+                         String installsText, Long installsMin, Long installsMax, Double installsGrowth7d,
+                         BigDecimal rating, Integer ratingCount, Double ratingCountGrowth7d, String version,
+                         Instant updatedAt, String contentRating, String category, Boolean adSupported, Boolean offersIap,
+                         String iapRange, Boolean playPass, Boolean earlyAccess, Boolean preregister,
+                         LocalDate upcomingSince, LocalDate launchedOn, RankNow launchRank) {
+    }
+
+    /** Item 2: rank in one tracked Play chart (null when not ranked now). change7d > 0 = up. */
+    public record ChartRank(String chart, String country, int genreId, String chartType, Integer rank, Integer change7d,
+                            Integer best30d) {
+    }
+
+    public record RanksResponse(String storeAppId, List<ChartRank> ranked, List<ChartRank> notRanked) {
+    }
+
+    /** Item 4: one store listing change. Images are addresses; screenshots a JSON list of addresses. */
+    public record ListingChangeRow(Instant changedAt, String field, String oldValue, String newValue) {
+    }
+
+    public record ListingChangesResponse(String storeAppId, String country, String range, List<ListingChangeRow> changes) {
+    }
+
+    /** Item 5: one row of the comparison table. rank and change7d are in the shared chart. */
+    public record CompareRow(AppCard app, boolean current, Integer rank, Integer change7d, String installsText,
+                             Long installsMin, Double installsGrowth7d, BigDecimal rating, Integer ratingCount,
+                             Double ratingCountGrowth7d, Instant updatedAt, Boolean adSupported, String iapRange) {
+    }
+
+    /** chart: the chart where this app ranks best now (null when it is not ranked). */
+    public record CompareResponse(String storeAppId, String country, String chart, List<CompareRow> rows) {
+    }
+
+    /** Item 6: a complaint or praise term, with how many reviews use it and up to 3 of them. */
+    public record TermRow(String term, int count, List<ReviewText> examples) {
+    }
+
+    public record ReviewInsights(String storeAppId, String country, String range, String language, List<ReviewDay> days,
+                                 PlayAppPage.RatingMix mix, PlayAppPage.ReplyStats replies, List<TermRow> complaints,
+                                 List<TermRow> praise) {
+    }
+
+    /**
+     * Item 8: one of a developer's games. status: NEW, PREREGISTRATION, NOT_IN_CHARTS or null.
+     * current: the app whose page asked for the list.
+     */
+    public record DeveloperGame(AppCard app, String category, LocalDate released, String status, RankNow rank,
+                                String installsText, Long installsMin, Instant firstSeenAt, boolean current) {
+    }
+
+    /** games: total in the catalogue; listed: after the filter and limit. */
+    public record DeveloperResponse(String developerId, String developer, String website, String country, int games,
+                                    int inCharts, Instant firstSeenAt, DeveloperGame newest, String sort, String filter,
+                                    List<DeveloperGame> listed) {
+    }
+
+    public record DeveloperRankSeries(AppCard app, List<com.apptracker.api.ApiModel.Point> points) {
+    }
+
+    /** Best rank per day of the developer's charted games (top 8), in the country's tracked Play charts. */
+    public record DeveloperRanksResponse(String developerId, String country, String range, List<DeveloperRankSeries> series) {
+    }
 }

@@ -35,12 +35,15 @@ public class PlayExtrasJob {
     }
 
     private final PlayRepository repo;
+    private final PlayPageRepository page;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final boolean enabled;
 
-    public PlayExtrasJob(PlayRepository repo, TransactionTemplate tx, Clock clock, AppProperties props) {
+    public PlayExtrasJob(PlayRepository repo, PlayPageRepository page, TransactionTemplate tx, Clock clock,
+                         AppProperties props) {
         this.repo = repo;
+        this.page = page;
         this.tx = tx;
         this.clock = clock;
         this.enabled = props.metadata().enabled();
@@ -142,5 +145,22 @@ public class PlayExtrasJob {
         LocalDate day = LocalDate.ofInstant(collectedAt, ZoneOffset.UTC);
         repo.saveStatusDay(appId, country, day, d.status());
         if (d.installs() != null) repo.saveInstallsDay(appId, country, day, d.installs());
+        saveListingChanges(appId, country, collectedAt, body);
+    }
+
+    /**
+     * M11.2: the store listing changes of this app() result against the app's
+     * previous details in that country (title, summary, images, video, description).
+     */
+    void saveListingChanges(long appId, String country, java.time.Instant collectedAt, String body) {
+        java.util.Optional<String> previous = page.previousDetails(appId, country, collectedAt);
+        if (previous.isEmpty()) return;
+        try {
+            for (PlayAppPage.ListingChange c : PlayAppPage.listingChanges(previous.get(), body)) {
+                page.saveListingChange(appId, country, collectedAt, c);
+            }
+        } catch (java.io.IOException e) {
+            // An unreadable previous body has no listing to compare with.
+        }
     }
 }

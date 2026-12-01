@@ -1,6 +1,6 @@
 // Hand-written mirrors of the backend's com.apptracker.play.PlayModel records
 // (Milestone 11.1: Google Play extras). Google Play apps only.
-import type { AppCard } from './types';
+import type { AppCard, Point } from './types';
 
 /** Best current rank in a tracked Play chart; change7d > 0 = up. */
 export interface RankNow {
@@ -179,4 +179,165 @@ export interface ExtrasResponse {
   scopes: ExtrasScope[];
   usage: ExtrasUsage;
   updatedAt: string | null;
+}
+
+// ============================================== app page (Milestone 11.2)
+
+/** Items 1 and 7: the at-a-glance bar and the launch status. Growths in percent over 7 days. */
+export interface Glance {
+  storeAppId: string;
+  country: string | null;
+  developerId: string | null;
+  developer: string | null;
+  developerWebsite: string | null;
+  installsText: string | null;
+  installsMin: number | null;
+  installsMax: number | null;
+  installsGrowth7d: number | null;
+  rating: number | null;
+  ratingCount: number | null;
+  ratingCountGrowth7d: number | null;
+  version: string | null;
+  updatedAt: string | null;
+  contentRating: string | null;
+  category: string | null;
+  adSupported: boolean | null;
+  offersIap: boolean | null;
+  iapRange: string | null;
+  playPass: boolean | null;
+  earlyAccess: boolean | null;
+  preregister: boolean | null;
+  upcomingSince: string | null;
+  launchedOn: string | null;
+  /** Best rank on the launch day. */
+  launchRank: RankNow | null;
+}
+
+/** Item 2: rank in one tracked Play chart; rank null = not ranked now. */
+export interface ChartRank {
+  chart: string;
+  country: string;
+  genreId: number;
+  chartType: string;
+  rank: number | null;
+  change7d: number | null;
+  best30d: number | null;
+}
+
+export interface RanksResponse {
+  storeAppId: string;
+  ranked: ChartRank[];
+  notRanked: ChartRank[];
+}
+
+export type ListingField = 'title' | 'summary' | 'icon' | 'headerImage' | 'screenshots' | 'video' | 'description';
+
+/** Item 4. Images are addresses; screenshots a JSON list of addresses; description its first 300 characters. */
+export interface ListingChange {
+  changedAt: string;
+  field: ListingField;
+  oldValue: string | null;
+  newValue: string | null;
+}
+
+export interface ListingChangesResponse {
+  storeAppId: string;
+  country: string | null;
+  range: string;
+  changes: ListingChange[];
+}
+
+/** Item 5: rank and change7d are in the shared chart. */
+export interface CompareRow {
+  app: AppCard;
+  current: boolean;
+  rank: number | null;
+  change7d: number | null;
+  installsText: string | null;
+  installsMin: number | null;
+  installsGrowth7d: number | null;
+  rating: number | null;
+  ratingCount: number | null;
+  ratingCountGrowth7d: number | null;
+  updatedAt: string | null;
+  adSupported: boolean | null;
+  iapRange: string | null;
+}
+
+export interface CompareResponse {
+  storeAppId: string;
+  country: string | null;
+  chart: string | null;
+  rows: CompareRow[];
+}
+
+/** Counts of 1★…5★ before and after the last update. */
+export interface RatingMix {
+  version: string | null;
+  since: string;
+  before: number[];
+  after: number[];
+}
+
+export interface ReplyStats {
+  reviews: number;
+  replied: number;
+  replyPercent: number;
+  medianHours: number | null;
+}
+
+export interface TermRow {
+  term: string;
+  count: number;
+  examples: ReviewText[];
+}
+
+export interface ReviewInsights {
+  storeAppId: string;
+  country: string | null;
+  range: string;
+  language: string;
+  days: ReviewDay[];
+  mix: RatingMix | null;
+  replies: ReplyStats;
+  complaints: TermRow[];
+  praise: TermRow[];
+}
+
+export type GameStatus = 'NEW' | 'PREREGISTRATION' | 'NOT_IN_CHARTS';
+
+export interface DeveloperGame {
+  app: AppCard;
+  category: string | null;
+  released: string | null;
+  status: GameStatus | null;
+  rank: RankNow | null;
+  installsText: string | null;
+  installsMin: number | null;
+  firstSeenAt: string | null;
+  current: boolean;
+}
+
+export type PortfolioSort = 'newest' | 'rank' | 'installs';
+export type PortfolioFilter = 'all' | 'charted' | 'new' | 'preregistration';
+
+export interface DeveloperResponse {
+  developerId: string;
+  developer: string;
+  website: string | null;
+  country: string;
+  games: number;
+  inCharts: number;
+  firstSeenAt: string | null;
+  newest: DeveloperGame | null;
+  sort: string;
+  filter: PortfolioFilter;
+  listed: DeveloperGame[];
+}
+
+export interface DeveloperRanksResponse {
+  developerId: string;
+  country: string;
+  range: string;
+  series: { app: AppCard; points: Point[] }[];
 }

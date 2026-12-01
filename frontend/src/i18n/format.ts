@@ -15,6 +15,7 @@ export function createFormatters(language: string, t: (key: string, opts?: Recor
   const decimal1 = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const dateFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const monthYear = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
   const dateTime = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
@@ -36,6 +37,7 @@ export function createFormatters(language: string, t: (key: string, opts?: Recor
     rank: (r: number | null | undefined) => (r == null ? '—' : `#${num.format(r)}`),
     date: (iso: string | null | undefined) => (iso ? dateFmt.format(new Date(iso)) : '—'),
     dayMonth: (iso: string | number | null | undefined) => (iso == null ? '—' : dayMonth.format(new Date(iso))),
+    monthYear: (iso: string | null | undefined) => (iso == null ? '—' : monthYear.format(new Date(iso))),
     dateTime: (iso: string | number | null | undefined) => (iso == null ? '—' : dateTime.format(new Date(iso))),
     time: (iso: string | number | null | undefined) => (iso == null ? '—' : time.format(new Date(iso))),
     /** "5 minutes ago", "in 2 days", "yesterday" */

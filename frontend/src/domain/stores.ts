@@ -68,6 +68,8 @@ export function storePaths(store: Store) {
     radar: p('/radar'),
     /** Google Play only (Milestone 11.1). */
     upcoming: p('/upcoming'),
+    /** Google Play only (Milestone 11.2): a developer id or name. */
+    developer: (id: string) => p(`/developers/${encodeURIComponent(id)}`),
     search: (q: string) => p(`/search?q=${encodeURIComponent(q)}`),
     settings: (tab?: string) => p(`/settings${tab ? `/${tab}` : ''}`),
   };

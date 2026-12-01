@@ -105,9 +105,12 @@ public final class PlayParsers {
 
     // ---------------------------------------------------------------- reviews
 
-    /** One review as stored by the collector: no user data. */
+    /** One review as stored by the collector: no user data. replyAt: when the developer replied (M11.2), if known. */
     public record Review(String id, Instant date, Integer score, String text, String version, int thumbsUp,
-                         boolean replied) {
+                         boolean replied, Instant replyAt) {
+        public Review(String id, Instant date, Integer score, String text, String version, int thumbsUp, boolean replied) {
+            this(id, date, score, text, version, thumbsUp, replied, null);
+        }
     }
 
     public static List<Review> reviews(String body) throws IOException {
@@ -122,7 +125,7 @@ public final class PlayParsers {
             if (score != null && (score < 1 || score > 5)) score = null;
             out.add(new Review(id, date, score, text(n, "text"), text(n, "version"),
                     n.path("thumbsUp").isNumber() ? n.get("thumbsUp").intValue() : 0,
-                    n.path("replied").asBoolean(false)));
+                    n.path("replied").asBoolean(false), instant(text(n, "replyDate"))));
         }
         return out;
     }

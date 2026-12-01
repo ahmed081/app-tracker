@@ -11,6 +11,15 @@ import { useFormat } from '@/i18n/format';
 export interface VersionMark {
   t: number;
   version: string;
+  /** Release notes, shown on hover when given (Google Play page only). */
+  notes?: string | null;
+}
+
+/** A store listing change (Google Play page only): a small faint dot at the top. */
+export interface ListingMark {
+  t: number;
+  field: 'title' | 'icon';
+  value: string | null;
 }
 
 interface RankHistoryChartProps {
@@ -18,6 +27,8 @@ interface RankHistoryChartProps {
   stepMinutes: number;
   events: EventRow[];
   versions: VersionMark[];
+  /** Optional, Google Play page only (at most 6, chosen by the caller). */
+  listingMarkers?: ListingMark[];
   height?: number;
 }
 
@@ -34,7 +45,7 @@ function niceTicks([lo, hi]: [number, number]): number[] {
  * only for the events that change the story (entered Top 10, reached #1, left
  * the chart...). Breaks in the line mean the app was not ranked.
  */
-export function RankHistoryChart({ points, stepMinutes, events, versions, height = 300 }: RankHistoryChartProps) {
+export function RankHistoryChart({ points, stepMinutes, events, versions, listingMarkers, height = 300 }: RankHistoryChartProps) {
   const { t } = useTranslation();
   const f = useFormat();
 
@@ -48,6 +59,9 @@ export function RankHistoryChart({ points, stepMinutes, events, versions, height
   const spanDays = (last - first) / 86_400_000;
   const tickLabel = (v: number) => (spanDays <= 2 ? f.time(v) : f.dayMonth(v));
   const shownVersions = versions.filter((v) => v.t >= first && v.t <= last);
+  const shownListing = (listingMarkers ?? []).filter((m) => m.t >= first && m.t <= last);
+  // Hover text for notes and listing changes: within one reading of the hovered point.
+  const nearMarks = <T extends { t: number }>(marks: T[], t: number) => marks.filter((m) => Math.abs(m.t - t) <= stepMinutes * 60_000);
 
   return (
     <div dir="ltr" style={{ height }} className="w-full select-none">
@@ -74,11 +88,24 @@ export function RankHistoryChart({ points, stepMinutes, events, versions, height
               if (!active || !d || d.rank == null) return null;
               const near = markers.find((m) => Math.abs(Date.parse(m.at) - d.t) <= stepMinutes * 60_000 / 2);
               const msg = near ? eventMessage(near) : null;
+              const notes = nearMarks(shownVersions.filter((v) => v.notes), d.t);
+              const listing = nearMarks(shownListing, d.t);
               return (
                 <div dir={document.documentElement.dir} className="rounded-lg border border-line bg-surface px-3 py-2 text-[12.5px] shadow-lg">
                   <p className="text-ink-3">{f.dateTime(d.t)}</p>
                   <p className="tnum text-[15px] font-semibold text-ink">{f.rank(d.rank)}</p>
                   {msg && <p className="mt-1 max-w-56 text-ink-2">{t(msg.key, { ...msg.values, app: t('events.thisApp') })}</p>}
+                  {notes.map((v) => (
+                    <p key={`n-${v.t}`} className="mt-1 max-w-64 text-ink-2">
+                      <span className="font-medium text-felt">v{v.version}</span>{' '}
+                      <span dir="auto" className="line-clamp-4 whitespace-pre-line">{v.notes}</span>
+                    </p>
+                  ))}
+                  {listing.map((m) => (
+                    <p key={`l-${m.t}-${m.field}`} className="mt-1 max-w-64 text-ink-2">
+                      {t(`history.listing.${m.field}`)}{m.field === 'title' && m.value ? <> <span dir="auto">{m.value}</span></> : null}
+                    </p>
+                  ))}
                 </div>
               );
             }}
@@ -89,6 +116,10 @@ export function RankHistoryChart({ points, stepMinutes, events, versions, height
                 ? <circle key={index} cx={cx} cy={cy} r={2.5} fill="var(--series)" />
                 : <g key={index} />)}
             activeDot={{ r: 4, fill: 'var(--series)', stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
+          {shownListing.map((m) => (
+            <ReferenceDot key={`l-${m.t}-${m.field}`} x={m.t} y={domain[0]} r={3} fill="var(--surface)" stroke="var(--ink-3)"
+              strokeWidth={1.5} strokeOpacity={0.7} ifOverflow="visible" />
+          ))}
           {markers.map((m) => {
             const tone = eventTone(m);
             return (

@@ -11,10 +11,10 @@ import { KEY_CHANGE_TYPES, summarize } from '@/domain/history';
 import { DISPLAY_DEPTH, tierOf } from '@/domain/rank';
 import { useResource } from '@/features/remote/useResource';
 import { flag, useFormat } from '@/i18n/format';
-import { RankHistoryChart, type VersionMark } from '@/components/charts/RankHistoryChart';
+import { RankHistoryChart, type ListingMark, type VersionMark } from '@/components/charts/RankHistoryChart';
 import { EventList } from '@/components/app/EventList';
 import { FollowMenu } from '@/components/app/FollowButton';
-import { PlayAppPanels, PlayStatusLine } from '@/components/play/PlayAppPanels';
+import { DeveloperName, PlayAppPanels, PlayRanks, PlayStatusLine, usePlayListingMarkers } from '@/components/play/PlayAppPanels';
 import { Freshness } from '@/components/app/Freshness';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { RisingTag } from '@/components/ui/Badges';
@@ -70,6 +70,9 @@ function AppDetails({ app }: { app: AppResponse }) {
   const events = useResource('appEvents', { appId: app.storeAppId, range: '1y', minImportance: 2 });
   const versions = useResource('appVersions', { appId: app.storeAppId });
   const chartEvents = useMemo(() => (events.data ?? []).filter((e) => e.chart === perf?.chart), [events.data, perf?.chart]);
+  // Google Play only (M11.2): release notes on the version lines, title and icon changes on the graph.
+  const listingMarks = usePlayListingMarkers(app);
+  const playGraph = app.store === 'play';
 
   return (
     <div className="space-y-6">
@@ -94,9 +97,12 @@ function AppDetails({ app }: { app: AppResponse }) {
           className="grid overflow-hidden rounded-xl border border-line bg-surface lg:grid-cols-[17rem_minmax(0,1fr)]">
           <RankHero perf={perf} />
           <HistoryPanel appId={app.storeAppId} perf={perf} range={range} onRange={(r) => setParam('range', r)}
-            events={chartEvents} versions={versions.data} country={ref?.country} />
+            events={chartEvents} versions={versions.data} country={ref?.country}
+            withNotes={playGraph} listingMarkers={playGraph ? listingMarks : undefined} />
         </section>
       ) : <EmptyState>{t('app.notTracked')}</EmptyState>}
+
+      <PlayRanks app={app} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel title={t('app.keyChanges')} description={t('app.keyChangesHint')}>
@@ -135,7 +141,7 @@ function IdentityHeader({ app, listing, name, perf, chart }: {
           <div className="min-w-0">
             <h1 className="text-[24px] font-semibold leading-tight tracking-tight text-ink">{name}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-ink-2">
-              <span>{listing?.developer ?? app.developer}</span>
+              <DeveloperName app={app} name={listing?.developer ?? app.developer} />
               {listing?.rating != null && (
                 <span className="inline-flex items-center gap-1 tnum">
                   <Star aria-hidden className="size-3.5 fill-current text-ink-3" />
@@ -256,9 +262,11 @@ function RankHero({ perf }: { perf: ChartPerformance }) {
   );
 }
 
-function HistoryPanel({ appId, perf, range, onRange, events, versions, country }: {
+function HistoryPanel({ appId, perf, range, onRange, events, versions, country, withNotes = false, listingMarkers }: {
   appId: string; perf: ChartPerformance; range: Range; onRange: (r: Range) => void;
   events: EventRow[]; versions: VersionsResponse | undefined; country: string | undefined;
+  /** Google Play page only: release notes on hover, listing changes as dots. */
+  withNotes?: boolean; listingMarkers?: ListingMark[];
 }) {
   const { t } = useTranslation();
   const f = useFormat();
@@ -271,8 +279,8 @@ function HistoryPanel({ appId, perf, range, onRange, events, versions, country }
     return (versions?.details ?? [])
       .filter((d) => d.country === country && d.version && d.versionReleasedAt)
       .filter((d) => (seen.has(d.version!) ? false : (seen.add(d.version!), true)))
-      .map((d) => ({ t: Date.parse(d.versionReleasedAt!), version: d.version! }));
-  }, [versions, country]);
+      .map((d) => ({ t: Date.parse(d.versionReleasedAt!), version: d.version!, ...(withNotes ? { notes: d.releaseNotes } : {}) }));
+  }, [versions, country, withNotes]);
 
   const sentence = !summary ? null
     : summary.change > 0 ? t('history.climbed', { from: f.rank(summary.first.rank), to: f.rank(summary.last.rank), period: t(`range.${range}`) })
@@ -300,7 +308,8 @@ function HistoryPanel({ appId, perf, range, onRange, events, versions, country }
             : points.length < 2 ? <EmptyState className="py-16">{t('history.notEnough')}</EmptyState>
               : (
                 <figure>
-                  <RankHistoryChart points={points} stepMinutes={history.data!.stepMinutes} events={events} versions={versionMarks} />
+                  <RankHistoryChart points={points} stepMinutes={history.data!.stepMinutes} events={events} versions={versionMarks}
+                    listingMarkers={listingMarkers} />
                   <figcaption className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-3">
                     <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block size-2.5 rounded-full bg-up" />{t('history.legendUp')}</span>
                     <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block size-2.5 rounded-full bg-down" />{t('history.legendDown')}</span>

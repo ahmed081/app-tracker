@@ -181,7 +181,7 @@ psql "$DB" -v ON_ERROR_STOP=1 -v backend_password=pw-b -f backend/db/create-back
 psql "$DB" -v ON_ERROR_STOP=1 -f backend/db/schema.sql -f backend/db/management.sql -f backend/db/watchlist.sql \
     -f backend/db/radar.sql
 # Google Play (milestone 11), after the backend's scripts, then its extras (milestone 11.1):
-psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play.sql -f collector/db/play_extras.sql
+psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play.sql -f collector/db/play_extras.sql -f collector/db/play_app_page.sql
 ```
 
 **Existing database, before deploying the watchlist** (milestone 9): run `backend/db/watchlist.sql` once as the owner. It is safe to run again. Without it, the watchlist page and the Follow buttons fail; the rest of the site keeps working.
@@ -210,6 +210,13 @@ docker compose up -d --build collector backend
 docker compose stop collector
 psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play_extras.sql
 docker compose up -d --build collector backend frontend
+```
+
+**Existing database, before deploying the Google Play app page** (milestone 11.2): back the database up, then run `collector/db/play_app_page.sql` once as the owner (after `play_extras.sql`), then deploy the new backend and frontend together. The new backend needs the script first: it writes listing changes (`play_listing_change`) and developer reply times (`play_review_text.reply_at`). The script is safe to run again and grants rights only to the roles that exist (no DELETE). The collector does not change, and neither does the App Store side.
+
+```bash
+psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play_app_page.sql
+docker compose up -d --build backend frontend
 ```
 
 Every extra is **off** after deploying. Switch them on one at a time in **Settings → Play extras** (Google Play part), and watch the request count on **Settings → Status**. The extras share an hourly request budget (default 200), and the collector serves charts and app details first. A job that fails 3 times in a row pauses on its own for 6 hours. The collector variable `PLAY_EXTRAS_PER_PASS` (default 10 requests per one-minute pass) is optional; to change it, add it under the collector's `environment` in `docker-compose.yml`.
