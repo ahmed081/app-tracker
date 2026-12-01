@@ -178,9 +178,10 @@ psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/schema.sql -f collector/db/seed.sq
 # Optional least-privilege logins for the collector and the backend:
 psql "$DB" -v ON_ERROR_STOP=1 -v collector_password=pw-c -f collector/db/create-user.sql
 psql "$DB" -v ON_ERROR_STOP=1 -v backend_password=pw-b -f backend/db/create-backend-user.sql
-psql "$DB" -v ON_ERROR_STOP=1 -f backend/db/schema.sql -f backend/db/management.sql -f backend/db/watchlist.sql \n    -f backend/db/radar.sql
-# Google Play (milestone 11), after the backend's scripts:
-psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play.sql
+psql "$DB" -v ON_ERROR_STOP=1 -f backend/db/schema.sql -f backend/db/management.sql -f backend/db/watchlist.sql \
+    -f backend/db/radar.sql
+# Google Play (milestone 11), after the backend's scripts, then its extras (milestone 11.1):
+psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play.sql -f collector/db/play_extras.sql
 ```
 
 **Existing database, before deploying the watchlist** (milestone 9): run `backend/db/watchlist.sql` once as the owner. It is safe to run again. Without it, the watchlist page and the Follow buttons fail; the rest of the site keeps working.
@@ -201,6 +202,22 @@ psql "$DB" -v ON_ERROR_STOP=1 -f backend/db/radar.sql
 docker compose stop collector
 psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play.sql
 docker compose up -d --build collector backend
+```
+
+**Existing database, before deploying the Google Play extras** (milestone 11.1): back the database up, stop the collector, run `collector/db/play_extras.sql` once as the owner (after `play.sql`), then deploy the new collector, backend and frontend together. The new collector and the new backend both need the script first: the collector counts its details budget with a new column (`raw_play_details.requested_by`), and the backend reads the new tables. The script is safe to run again. It adds the extras' raw table (`raw_play_extra`), the derived daily tables (status, installs, similar apps, developer apps, reviews, search suggestions) and `app_metadata_version.installs_max`, and grants rights only to the roles that exist (no DELETE). The App Store side does not change.
+
+```bash
+docker compose stop collector
+psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play_extras.sql
+docker compose up -d --build collector backend frontend
+```
+
+Every extra is **off** after deploying. Switch them on one at a time in **Settings → Play extras** (Google Play part), and watch the request count on **Settings → Status**. The extras share an hourly request budget (default 200), and the collector serves charts and app details first. A job that fails 3 times in a row pauses on its own for 6 hours. The collector variable `PLAY_EXTRAS_PER_PASS` (default 10 requests per one-minute pass) is optional; to change it, add it under the collector's `environment` in `docker-compose.yml`.
+
+**Review texts** are a sample of the newest English reviews, kept without any reviewer data. To keep only the last 90 days of texts, run the script below as the owner from time to time, for example monthly. The daily counts stay. It is the only script that deletes anything, and it deletes review texts only:
+
+```bash
+psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/prune-play-reviews.sql
 ```
 
 This creates the tables and the starting configuration (PH Board/Card/Casino). Then point `COLLECTOR_DATABASE_URL` and `BACKEND_*` in `.env` at it. Use letters, digits, `-` and `_` only in passwords.

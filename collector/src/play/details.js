@@ -1,12 +1,19 @@
 // Play has no lookup API: app details (release date, version, installs,
 // ratings...) come from one app() call per app. After VALID Play readings,
 // apps without fresh details are queued and fetched a few per pass, capped
-// per hour, so charts always come first. Results go to raw_play_details as
-// received; the backend turns them into app details and ratings.
+// per hour, so charts always come first. Results go to raw_play_details,
+// without personal data (M11.1 §6, see privacy.js); the backend turns them
+// into app details and ratings.
 
 import { pool } from '../db.js';
 import { config } from '../config.js';
 import { SOURCE } from './client.js';
+import { stripDetails } from './privacy.js';
+
+/** The body to store: the library's JSON without personal fields. */
+export function storableDetails(response) {
+  return response.ok ? JSON.stringify(stripDetails(JSON.parse(response.body))) : null;
+}
 
 /**
  * How many details to fetch in this pass: at most `perPass`, and never more
@@ -64,7 +71,9 @@ export async function playDetailsQueue(now, limit) {
  */
 export async function collectPlayDetails({ play, now = new Date(), log = console.log, cfg = config }) {
   const { rows: [{ n }] } = await pool.query(
-    `SELECT count(*)::int AS n FROM raw_play_details WHERE collected_at > $1::timestamptz - interval '1 hour'`,
+    // M11.1's extras have their own budget (requested_by = 'extras').
+    `SELECT count(*)::int AS n FROM raw_play_details
+     WHERE collected_at > $1::timestamptz - interval '1 hour' AND requested_by IS NULL`,
     [now],
   );
   const budget = detailsBudget(n, { perHour: cfg.play.detailsPerHour, perPass: cfg.play.detailsPerPass });
@@ -80,7 +89,7 @@ export async function collectPlayDetails({ play, now = new Date(), log = console
     await pool.query(
       `INSERT INTO raw_play_details (app_id, country_code, collected_at, source, body, error)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [item.app_id, item.country_code, new Date(), SOURCE, response.ok ? response.body : null,
+      [item.app_id, item.country_code, new Date(), SOURCE, storableDetails(response),
        response.ok ? null : response.error],
     );
     if (!response.ok) failed += 1;

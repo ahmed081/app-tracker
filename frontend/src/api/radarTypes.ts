@@ -5,7 +5,9 @@ import type { AppCard, Point } from './types';
 /** Why an app is on the Radar (backend radar/Reason.java). */
 export type RadarReason =
   | 'NEW_APP' | 'NEW_IN_CHARTS' | 'CLIMBING' | 'STEADY' | 'RATINGS_GROWING'
-  | 'RATINGS_FAST' | 'UNKNOWN_THEME' | 'HAS_FOLLOWERS' | 'MULTI_COUNTRY' | 'NEW_DEVELOPER';
+  | 'RATINGS_FAST' | 'UNKNOWN_THEME' | 'HAS_FOLLOWERS' | 'MULTI_COUNTRY' | 'NEW_DEVELOPER'
+  // Google Play only (Milestone 11.1)
+  | 'JUST_LAUNCHED' | 'INSTALLS_GROWING' | 'SIMILAR_TO_HITS' | 'REVIEWS_SURGE';
 
 /**
  * SHORT_HISTORY: less than 7 days of data. BASELINE_SHORT: less than the period plus the

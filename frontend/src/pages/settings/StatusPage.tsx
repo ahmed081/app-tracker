@@ -4,13 +4,14 @@ import { Link } from 'react-router';
 import { CircleAlert, CircleCheck, CircleDashed, Clock, RefreshCw, TriangleAlert } from 'lucide-react';
 import type { ChartStatus, StatusResponse } from '@/api/manageTypes';
 import { collectorHealth, parseReasons, sortChartStatuses, type Health } from '@/domain/manage';
+import { pausedJobs } from '@/domain/play';
 import { useMutation } from '@/features/manage/useMutation';
 import { useResource } from '@/features/remote/useResource';
 import { flag, useFormat } from '@/i18n/format';
 import { Button } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
 import { Panel } from '@/components/ui/Panel';
-import { EmptyState } from '@/components/ui/States';
+import { EmptyState, SkeletonRows } from '@/components/ui/States';
 import { cn } from '@/components/ui/cn';
 import { Loaded, NO_PARAMS, SaveError, useIntervalLabel } from './shared';
 import { storePaths } from '@/domain/stores';
@@ -63,6 +64,7 @@ function Status({ data }: { data: StatusResponse }) {
         <EventsPanel data={data} />
         {/* Google Play details come from the collector's queue; "Look up now" is Apple's Lookup API only. */}
         {data.store !== 'play' && <MetadataPanel />}
+        {data.store === 'play' && <ExtrasUsagePanel />}
         <RebuildPanel data={data} />
       </div>
 
@@ -135,6 +137,31 @@ function EventsPanel({ data }: { data: StatusResponse }) {
         <p role="status" className="mt-2 text-[12.5px] text-ink-2">{t('manage.status.processed', { count: run.data.processedSnapshots })}</p>
       )}
       <SaveError error={run.error} />
+    </Panel>
+  );
+}
+
+/** Google Play extras (Milestone 11.1): requests against the hourly budget, and paused jobs. */
+function ExtrasUsagePanel() {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const extras = useResource('playExtras', NO_PARAMS);
+  const d = extras.data;
+  const paused = d ? pausedJobs(d.usage) : [];
+  return (
+    <Panel title={t('play.extras.statusTitle')}
+      action={<Link to={storePaths('play').settings('extras')} className="text-[12.5px] font-medium text-felt hover:underline">{t('play.extras.open')}</Link>}>
+      {!d ? <SkeletonRows rows={2} /> : (
+        <dl className="space-y-1.5 text-[13px]">
+          <Row label={t('play.extras.lastHour')} value={`${f.number(d.usage.requestsLastHour)} / ${f.number(d.settings.budgetPerHour)}`} />
+          <Row label={t('play.extras.last24h')} value={f.number(d.usage.requestsLast24h)} />
+          <Row label={t('play.extras.enabledCount')}
+            value={f.number(Object.values(d.settings.extras).filter((e) => e.enabled).length)} />
+          {paused.map(([job, until]) => (
+            <Row key={job} label={t('play.extras.pausedJob', { job: t(`play.extras.job.${job}`) })} value={f.time(until)} />
+          ))}
+        </dl>
+      )}
     </Panel>
   );
 }

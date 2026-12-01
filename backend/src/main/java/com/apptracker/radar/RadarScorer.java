@@ -133,10 +133,35 @@ public final class RadarScorer {
             boolean unknownTheme,
             boolean hasFollowers,
             int countries,
-            boolean newDeveloper) {
+            boolean newDeveloper,
+            PlayFacts play) {
+
+        /** An App Store app (or a Play app without extras data): no Play reasons. */
+        public Facts(LocalDate releaseDate, boolean newInCharts, Move move, Integer ratingsStart, Integer ratingsEnd,
+                     boolean ratingsFast, boolean unknownTheme, boolean hasFollowers, int countries, boolean newDeveloper) {
+            this(releaseDate, newInCharts, move, ratingsStart, ratingsEnd, ratingsFast, unknownTheme, hasFollowers,
+                    countries, newDeveloper, null);
+        }
     }
 
-    /** The reasons that apply, in chip order. */
+    static final int INSTALLS_PERCENT = 20;
+    static final int SIMILAR_TO_HITS_MIN = 2;
+    static final int REVIEWS_SURGE_MIN = 5;
+
+    /**
+     * Google Play extras' facts (Milestone 11.1). Null for App Store apps, so their
+     * reasons and scores are exactly those of before.
+     *
+     * @param launchedInPeriod pre-registration or early access ended within the period
+     * @param installsStart    installs 7 days ago (precise when known, else the range's lower bound)
+     * @param similarToTop25   Top 25 apps whose Google "similar apps" list this app
+     * @param reviews7d        new reviews over the last 7 days; reviewsPrev7d over the 7 days before
+     */
+    public record PlayFacts(boolean launchedInPeriod, Long installsStart, Long installsEnd, int similarToTop25,
+                            int reviews7d, int reviewsPrev7d) {
+    }
+
+    /** The reasons that apply, in chip order. Play reasons only when {@code f.play()} is set. */
     public static List<Reason> reasons(Facts f, LocalDate today) {
         Set<Reason> r = EnumSet.noneOf(Reason.class);
         if (f.releaseDate() != null && !f.releaseDate().isBefore(today.minusDays(NEW_APP_DAYS))) r.add(Reason.NEW_APP);
@@ -154,7 +179,19 @@ public final class RadarScorer {
         if (f.hasFollowers()) r.add(Reason.HAS_FOLLOWERS);
         if (f.countries() >= MULTI_COUNTRY_MIN) r.add(Reason.MULTI_COUNTRY);
         if (f.newDeveloper()) r.add(Reason.NEW_DEVELOPER);
+        PlayFacts p = f.play();
+        if (p != null) {
+            if (p.launchedInPeriod()) r.add(Reason.JUST_LAUNCHED);
+            if (installsGrowing(p.installsStart(), p.installsEnd())) r.add(Reason.INSTALLS_GROWING);
+            if (p.similarToTop25() >= SIMILAR_TO_HITS_MIN) r.add(Reason.SIMILAR_TO_HITS);
+            if (p.reviews7d() >= REVIEWS_SURGE_MIN && p.reviews7d() >= 2 * p.reviewsPrev7d()) r.add(Reason.REVIEWS_SURGE);
+        }
         return List.copyOf(r);
+    }
+
+    /** +20% or more over 7 days, from a known positive start. */
+    public static boolean installsGrowing(Long start, Long end) {
+        return start != null && end != null && start > 0 && (end - start) * 100 >= INSTALLS_PERCENT * start;
     }
 
     public static int score(List<Reason> reasons) {

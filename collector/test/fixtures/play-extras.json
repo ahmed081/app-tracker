@@ -1,0 +1,422 @@
+{
+  "note": "Saved with play:check --details on 2026-12-01 (PH); personal fields replaced with fake values.",
+  "app": {
+    "title": "Tongits Go - Pusoy, Super Ace",
+    "description": "Example description.",
+    "descriptionHTML": "Example description.",
+    "summary": "Celebrate 8 years of Tongits Go! Team up, roll dice, and explore new maps!",
+    "installs": "10,000,000+",
+    "minInstalls": 10000000,
+    "maxInstalls": 44991488,
+    "score": 4.5793433,
+    "scoreText": "4.6",
+    "ratings": 595264,
+    "reviews": 211578,
+    "histogram": {
+      "1": 39273,
+      "2": 9010,
+      "3": 18230,
+      "4": 29811,
+      "5": 498935
+    },
+    "price": 0,
+    "free": true,
+    "currency": "PHP",
+    "priceText": "Free",
+    "available": true,
+    "offersIAP": true,
+    "IAPRange": "₱3.00 - ₱9,999.00 per item",
+    "androidVersion": "6.0",
+    "androidVersionText": "6.0",
+    "androidMaxVersion": "VARY",
+    "developer": "Playjoy",
+    "developerId": "Playjoy",
+    "developerEmail": "someone@example.com",
+    "developerWebsite": "https://tongitsgo.com",
+    "developerLegalName": "Example Legal Name Ltd",
+    "developerLegalEmail": "legal@example.com",
+    "developerLegalAddress": "2 Example Avenue",
+    "developerLegalPhoneNumber": "+00 000 000 000",
+    "privacyPolicy": "https://tongitsgo.com/PrivacyPolicy.html",
+    "developerInternalID": "Playjoy",
+    "genre": "Casino",
+    "genreId": "GAME_CASINO",
+    "categories": [
+      {
+        "name": "Casino",
+        "id": "GAME_CASINO"
+      },
+      {
+        "name": "Table",
+        "id": null
+      },
+      {
+        "name": "Poker",
+        "id": null
+      },
+      {
+        "name": "Multiplayer",
+        "id": null
+      },
+      {
+        "name": "Competitive multiplayer",
+        "id": null
+      },
+      {
+        "name": "Single player",
+        "id": null
+      },
+      {
+        "name": "Stylized",
+        "id": null
+      },
+      {
+        "name": "Miscellaneous",
+        "id": null
+      },
+      {
+        "name": "Cards",
+        "id": null
+      },
+      {
+        "name": "Competitive",
+        "id": null
+      }
+    ],
+    "icon": "https://play-lh.googleusercontent.com/Gyvj4t9PLAFt7nwBv2G5kJU3Mt4kdp7eXK60i2Hujo5Af5Z8kBuwOrUjNK3_2unNs00rcUFkTbRQ2hU0EXtWnQ",
+    "headerImage": "https://play-lh.googleusercontent.com/dyU9dg72NAvMg0R65hZRbDKzEqFd7X-sYka2o9MZgLdtHFipZo4JzuUW1a4lAfwFkufdGV4WT0qWaSljLl7o8Q",
+    "screenshots": [
+      "https://play-lh.googleusercontent.com/rryARVSckt7TEHCcIaMaF3-a1dOvB_k-wSJdSIOGe8Ia1gg5drKxduc9vbSYRND8oS83LGUh10TKuokmBRJS7w"
+    ],
+    "video": "https://www.youtube.com/embed/RYbzoFaeQ-M?vq=large&rel=0&autohide=1&showinfo=0",
+    "videoImage": "https://play-lh.googleusercontent.com/dyU9dg72NAvMg0R65hZRbDKzEqFd7X-sYka2o9MZgLdtHFipZo4JzuUW1a4lAfwFkufdGV4WT0qWaSljLl7o8Q",
+    "previewVideo": "https://play-games.googleusercontent.com/vp/mp4/1280x720/RYbzoFaeQ-M.mp4",
+    "contentRating": "Rated for 18+",
+    "contentRatingDescription": "Simulated Gambling",
+    "adSupported": true,
+    "released": "Nov 16, 2018",
+    "updated": 1794558277000,
+    "version": "9.11.01",
+    "recentChanges": "Fixes.",
+    "comments": [
+      "Example comment one",
+      "Example comment two"
+    ],
+    "preregister": false,
+    "earlyAccessEnabled": false,
+    "isAvailableInPlayPass": false,
+    "appId": "com.tongitsgo.play",
+    "url": "https://play.google.com/store/apps/details?id=com.tongitsgo.play&hl=en&gl=ph",
+    "developerAddress": "1 Example Street, Example City"
+  },
+  "reviews": {
+    "data": [
+      {
+        "id": "example-review-1",
+        "userName": "Example User 1",
+        "userImage": "https://example.com/u1.png",
+        "date": "2026-11-30T09:30:48.424Z",
+        "score": 1,
+        "scoreText": "1",
+        "url": "https://play.google.com/store/apps/details?id=com.tongitsgo.play&reviewId=example-1",
+        "title": null,
+        "text": "Example review text 1",
+        "replyDate": "2026-11-30T09:30:48.424Z",
+        "replyText": "Thanks, Example User 1!",
+        "version": null,
+        "thumbsUp": 0,
+        "criterias": []
+      },
+      {
+        "id": "example-review-2",
+        "userName": "Example User 2",
+        "userImage": "https://example.com/u2.png",
+        "date": "2026-11-29T19:04:47.635Z",
+        "score": 4,
+        "scoreText": "4",
+        "url": "https://play.google.com/store/apps/details?id=com.tongitsgo.play&reviewId=example-2",
+        "title": null,
+        "text": "Example review text 2",
+        "replyDate": null,
+        "replyText": null,
+        "version": null,
+        "thumbsUp": 0,
+        "criterias": []
+      },
+      {
+        "id": "example-review-3",
+        "userName": "Example User 3",
+        "userImage": "https://example.com/u3.png",
+        "date": "2026-11-29T14:24:42.274Z",
+        "score": 5,
+        "scoreText": "5",
+        "url": "https://play.google.com/store/apps/details?id=com.tongitsgo.play&reviewId=example-3",
+        "title": null,
+        "text": "Example review text 3",
+        "replyDate": null,
+        "replyText": null,
+        "version": "9.11.01",
+        "thumbsUp": 0,
+        "criterias": []
+      },
+      {
+        "id": "example-review-4",
+        "userName": "Example User 4",
+        "userImage": "https://example.com/u4.png",
+        "date": "2026-11-29T13:56:41.703Z",
+        "score": 5,
+        "scoreText": "5",
+        "url": "https://play.google.com/store/apps/details?id=com.tongitsgo.play&reviewId=example-4",
+        "title": null,
+        "text": "Example review text 4",
+        "replyDate": null,
+        "replyText": null,
+        "version": null,
+        "thumbsUp": 0,
+        "criterias": [
+          {
+            "criteria": "vaf_player_resonance_playstyle_difficulty_challenging",
+            "rating": 3
+          }
+        ]
+      },
+      {
+        "id": "example-review-5",
+        "userName": "Example User 5",
+        "userImage": "https://example.com/u5.png",
+        "date": "2026-11-29T11:39:35.275Z",
+        "score": 1,
+        "scoreText": "1",
+        "url": "https://play.google.com/store/apps/details?id=com.tongitsgo.play&reviewId=example-5",
+        "title": null,
+        "text": "Example review text 5",
+        "replyDate": null,
+        "replyText": null,
+        "version": null,
+        "thumbsUp": 0,
+        "criterias": []
+      }
+    ],
+    "nextPaginationToken": "example-token"
+  },
+  "similar": [
+    {
+      "title": "Corvine Macrocyst",
+      "appId": "ind.bragssgart.tepontymy",
+      "url": "https://play.google.com/store/apps/details?id=ind.bragssgart.tepontymy",
+      "icon": "https://play-lh.googleusercontent.com/feJR7LUFABLtVMtD6VPMqg1Wa0jLKgTYknJ2wgpne2G04I8u_RgltH6uSQx8eFLoFqoR_Gtt8Lkr6cZXw-LWZA",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "Sixteen symbols drop into a glowing 4×4 grid. One swipe sends every row racing for the highest total. Dice, slots and neon icons all carry fixed values; no hidden multipliers, no surprise rules. When the grid settles, each row is scored and only the strongest line surges into your balance. It feels part slot, part puzzle: read the layout, feel the odds, chase that perfect four-of-a-kind bonus. Rounds are fast, feedback is instant, and every spin redraws the board into a new little burst of probability."
+    },
+    {
+      "title": "Antigua Gerfalcon",
+      "appId": "cn.felonus.fllight.ha",
+      "url": "https://play.google.com/store/apps/details?id=cn.felonus.fllight.ha",
+      "icon": "https://play-lh.googleusercontent.com/pm67IQ02eUCkxAXRwISrTShY8rqu3chxzV1p5wMC5XntgK5tRZwHjBuYu_i43PHOxPZp89ppehVLV32fxl2r",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "The compact board finishes spins fast. Match three or more of a symbol anywhere among the six cells to score; larger repeats on such a small field can nearly clear the veil in one hit. Great for short sessions between longer grid games.&quot;"
+    },
+    {
+      "title": "PaeoJsh",
+      "appId": "ind.brrorder.qcleavqers",
+      "url": "https://play.google.com/store/apps/details?id=ind.brrorder.qcleavqers",
+      "icon": "https://play-lh.googleusercontent.com/rNjgO9S4hjMfvH5nE7aLnUBF8YnOu366dtwRamsQ-cycTHVeRonT6nbHCcW8AGxZrYe_YW2scxFxtVkMMOpAUQ",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "Catch fruit for three different five-item orders. Read the order strip, move your woven basket beneath the next apple or orange, and let unwanted fruit pass. Golden fruit can fill any order slot, while a wrong fruit removes two seconds and a bomb costs one of your three lives. The second orchard adds sideways wind, and correct catch streaks earn extra points. You begin with sixty seconds and gain four seconds for each completed basket. Includes offline play, pause, restart, a guide and a locally saved best score."
+    },
+    {
+      "title": "WVTOIF",
+      "appId": "ind.fxxilial.spdecdtrin",
+      "url": "https://play.google.com/store/apps/details?id=ind.fxxilial.spdecdtrin",
+      "icon": "https://play-lh.googleusercontent.com/x4kjKoicO2p_WFeQP3u28qwOAmb3ZLv8lyx7F3JlcEPX02j_DKcbNlzd4TOvN7ZsgNALa-3GowoSeQAdvRyz",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "We are committed to providing users with professional and convenient applications, and building a high-quality, easy-to-use service platform. Therefore, we continuously improve and focus on user experience, striving to provide a fully functional and user-friendly application experience."
+    },
+    {
+      "title": "OakPxou",
+      "appId": "net.nowhere.bivouac.undrlip",
+      "url": "https://play.google.com/store/apps/details?id=net.nowhere.bivouac.undrlip",
+      "icon": "https://play-lh.googleusercontent.com/pcsb/AEecphbYVLk4xeQqYI0wvZ_mHeNWRfrchyIRggmHvZZ3On3T6RqXqBuuBmPfsz3XeK-0iDwGZg3xgtGhq8dJio8089umSi8kgPY",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "&quot;?? Multi-difficulty maze challenge<br><br>Easy difficulty: suitable for novices, short path, clear structure, easy to get started<br><br>Intermediate level of difficulty: The maze is more complex, with added bifurcation and detour challenges.<br><br>Difficulty: Exquisite design, intertwined routes, challenging the limits of intelligence<br><br>⏱️ Highest points record in local area<br><br>Each level is automatically scored based on time and steps.<br><br>Each difficulty has an independent highest score record list<br><br>Keep challenging and see if you can beat your best time<br><br>?? Completely playable offline<br><br>No internet required, you can play at any time even when the internet is disconnected<br><br>No ads, no pop-ups, focus on the maze experience<br><br>Automatically save game progress so you don’t have to worry about quitting midway<br><br>?? Exercise logic and spatial thinking<br><br>Plan paths, judge directions, and identify patterns<br><br>Each level is a mental exercise<br><br>A general educational game suitable for children, students and adults&quot;"
+    },
+    {
+      "title": "G59Retch",
+      "appId": "com.erp.ttoenss.perfume",
+      "url": "https://play.google.com/store/apps/details?id=com.erp.ttoenss.perfume",
+      "icon": "https://play-lh.googleusercontent.com/pcsb/AEecphbsz35wtwI1gPl1rk6vLiz3-HkcXBxtGADddMLZMD9nnke4dZddNBLSyqsBhPbsMLm9AONNaj9yzHYr_zESqJ-wnYB5wIU",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "&quot;?? Core gameplay:<br>Control the snake to move continuously and eat food on the map to make it longer<br><br>If you can connect the snakes to form a closed loop, you can score points immediately and receive special rewards.<br><br>Be careful to avoid hitting the wall or hitting yourself, otherwise the game will fail<br><br>The higher the score, the more exciting the challenge!<br><br>?? Difficulty setting:<br>?? Simple mode: moving speed is slow, suitable for practicing operations<br><br>??Medium mode: Moderate speed, need to consider both strategy and reaction<br><br>?? Hard mode: Snakes move very fast, requiring high reaction speed and precise control.<br><br>Each difficulty level automatically increases the snake&#39;s initial speed and growth rhythm, and the challenge gradually increases.<br><br>?? Features:<br>✨ Innovative &quot;closed-loop scoring&quot; mechanism, breaking the traditional gameplay<br><br>?? Real-time scoring and best record keeping to encourage continuous breakthroughs<br><br>??️ Smooth operation, responsive, supports sliding and button control<br><br>?? Support offline play, no advertising interference<br><br>??Night mode and eye protection color matching (optional)&quot;"
+    },
+    {
+      "title": "Pneumatization Lowball Goo",
+      "appId": "com.hoobola.ilitant",
+      "url": "https://play.google.com/store/apps/details?id=com.hoobola.ilitant",
+      "icon": "https://play-lh.googleusercontent.com/J1IKl1LfTuAabc9J5UakgcDPj56VeBW1gRb248XrRjyKyR6erlhRjFajiynSPwBIMYP00gxIXSWKIzNpD4tayg",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "&quot;??️ Brick Breaker game interface<br>Control the white baffle at the bottom and bounce the small white ball to hit the bricks above.<br><br>If the little white ball is not caught, the game will end immediately<br><br>After successfully breaking all the bricks, the challenge is completed and the scoreboard pop-up window will pop up automatically.<br><br>The pop-up window displays the total score and total time clearly and clearly<br><br>?? Game records<br>Automatically record the score, time and start time of each game<br><br>Users can view historical results and track progress at any time<br><br>Supports sorting by time to view recent game performance<br><br>⚙️ Game settings<br>Provides multiple game difficulty adjustment options<br><br>The higher the difficulty, the faster the ball runs and the more exciting the challenge is.<br><br>Switch difficulty at any time to adapt to different player habits and desire for challenge<br><br>??Feature highlights:<br>Play offline, no internet required<br><br>No ad interference, focus on gaming experience<br><br>Simple interface, lightweight and smooth, adaptable to all devices<br><br>Lightweight installation, suitable for playing a game anytime, anywhere&quot;"
+    },
+    {
+      "title": "Daytaller Implausibly Gal",
+      "appId": "com.dsciits.earully",
+      "url": "https://play.google.com/store/apps/details?id=com.dsciits.earully",
+      "icon": "https://play-lh.googleusercontent.com/gs83ODyDQA5pWKfgUICYyETRssyqNrhBPJSeBn5zAg_3XM70IX50YS3GI38FdbUkeClV-m9Pxb-ty773Q1-kyQ",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "&quot;In this game you need:<br><br>- Control the aircraft **move left and right** to **avoid obstacles randomly falling from above**.<br>- Obstacles will appear **from time to time** in the game, and their number and speed will **gradually increase in difficulty** as time goes by.<br>- The game will automatically record your: <br>- ✨ Score (calculated based on survival time and obstacle avoidance success rate) <br>- ??Choose difficulty (low/medium/high) <br>- ⏱️ Actual game time <br>- ?? Game start time (date timestamp)<br><br>---<br><br>## ?? Operation method<br><br>- This game uses **mobile phone gyroscope control**, just **tilt the device left and right** to make the fighter plane move.<br>- Sensitive touch, experience immersive flight control!<br><br>---<br><br>## ??Obstacle system<br><br>- There are **5 different shapes** of obstacles, and each time they appear, one will be **randomly selected**.<br>- They will fall from the top of the screen at **random intervals**.<br>- The falling speed will **gradually speed up** as you survive, stay alert!<br><br>---<br><br>## ?? Set options<br><br>Through the settings page, you can customize your gaming experience:<br><br>1. **Select Difficulty Level**: Affects the speed of obstacles<br>2. **Select background**: Three vertical screen background images are available, which makes the vision richer.<br>3. **Choose aircraft style**: Three character bodies for you to switch between<br><br>All settings will be **auto-saved** on exit.<br><br>---<br><br>## ?? Game records<br><br>The game will be automatically saved after the game ends:<br><br>- Final score<br>- Elapsed time (format: `mm:ss`)<br>- Game difficulty<br>- Timestamp (year/month/day hour:minute)<br><br>You can view all historical data in the **Game Record Page**, and the data will be displayed in a beautiful list format.<br><br>---<br><br>## ?? Tips<br><br>- Try to keep the device operating smoothly and avoid accidental touches.<br>- Surviving for a long time is the key to high scores, so stay focused!<br>- If you want to challenge yourself, try the advanced difficulty??<br><br>---&quot;"
+    },
+    {
+      "title": "Qlamy: Ocean Bottom Scavenger",
+      "appId": "com.ptradarmediasurabaya.qlamy",
+      "url": "https://play.google.com/store/apps/details?id=com.ptradarmediasurabaya.qlamy",
+      "icon": "https://play-lh.googleusercontent.com/dP2P9XenhE4TeaARKb98lj1ntpdQpxmcDwky6V-UJrxpnTgJ0OUQyQTxbmQCRMWmibGsOT0YHY83mILki9P19g",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "Qlamy adalah game eat and grow yang mengajak pemain menjadi seekor kerang kecil yang hidup di dasar laut. Jelajahi lingkungan bawah laut dan cari kerang yang ukurannya lebih kecil untuk dimakan agar tubuh kerang terus berkembang. Setiap kerang yang berhasil dimakan akan memberikan skor dan membantu kerang tumbuh menjadi semakin besar.<br><br>Namun, tidak semua kerang dapat dimakan dengan aman karena kerang yang lebih besar merupakan ancaman bagi kerang yang kamu kendalikan. Hindari kerang besar yang berenang di sekitar area permainan dan jangan sampai bertabrakan dengan mereka. Amati lingkungan sekitar dengan cermat dan pilih target yang tepat agar dapat terus bertahan hidup.<br><br>Semakin banyak kerang kecil yang berhasil dimakan, semakin tinggi skor yang bisa kamu dapatkan. Pertumbuhan ukuran kerang akan membuka kesempatan untuk menghadapi target yang sebelumnya terlalu besar untuk dimakan. Manfaatkan setiap kesempatan untuk mendapatkan makanan sambil tetap menjaga jarak dari kerang yang berbahaya.<br><br>Kendalikan kerangmu dengan hati hati dan terus bergerak menjelajahi dasar laut untuk menemukan mangsa berikutnya. Tentukan kapan harus mengejar kerang kecil dan kapan harus menghindari kerang yang lebih besar. Keseimbangan antara mencari makanan dan menghindari bahaya menjadi kunci untuk mendapatkan skor tinggi. Bertahan selama mungkin, makan sebanyak banyaknya, tumbuh menjadi kerang yang lebih besar, dan raih skor terbaikmu di Qlamy."
+    }
+  ],
+  "developer": [
+    {
+      "title": "G59Retch",
+      "appId": "com.erp.ttoenss.perfume",
+      "url": "https://play.google.com/store/apps/details?id=com.erp.ttoenss.perfume",
+      "icon": "https://play-lh.googleusercontent.com/pcsb/AEecphbsz35wtwI1gPl1rk6vLiz3-HkcXBxtGADddMLZMD9nnke4dZddNBLSyqsBhPbsMLm9AONNaj9yzHYr_zESqJ-wnYB5wIU",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "&quot;?? Core gameplay:<br>Control the snake to move continuously and eat food on the map to make it longer<br><br>If you can connect the snakes to form a closed loop, you can score points immediately and receive special rewards.<br><br>Be careful to avoid hitting the wall or hitting yourself, otherwise the game will fail<br><br>The higher the score, the more exciting the challenge!<br><br>?? Difficulty setting:<br>?? Simple mode: moving speed is slow, suitable for practicing operations<br><br>??Medium mode: Moderate speed, need to consider both strategy and reaction<br><br>?? Hard mode: Snakes move very fast, requiring high reaction speed and precise control.<br><br>Each difficulty level automatically increases the snake&#39;s initial speed and growth rhythm, and the challenge gradually increases.<br><br>?? Features:<br>✨ Innovative &quot;closed-loop scoring&quot; mechanism, breaking the traditional gameplay<br><br>?? Real-time scoring and best record keeping to encourage continuous breakthroughs<br><br>??️ Smooth operation, responsive, supports sliding and button control<br><br>?? Support offline play, no advertising interference<br><br>??Night mode and eye protection color matching (optional)&quot;"
+    },
+    {
+      "title": "WVTOIF",
+      "appId": "ind.fxxilial.spdecdtrin",
+      "url": "https://play.google.com/store/apps/details?id=ind.fxxilial.spdecdtrin",
+      "icon": "https://play-lh.googleusercontent.com/x4kjKoicO2p_WFeQP3u28qwOAmb3ZLv8lyx7F3JlcEPX02j_DKcbNlzd4TOvN7ZsgNALa-3GowoSeQAdvRyz",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "We are committed to providing users with professional and convenient applications, and building a high-quality, easy-to-use service platform. Therefore, we continuously improve and focus on user experience, striving to provide a fully functional and user-friendly application experience."
+    },
+    {
+      "title": "PaeoJsh",
+      "appId": "ind.brrorder.qcleavqers",
+      "url": "https://play.google.com/store/apps/details?id=ind.brrorder.qcleavqers",
+      "icon": "https://play-lh.googleusercontent.com/rNjgO9S4hjMfvH5nE7aLnUBF8YnOu366dtwRamsQ-cycTHVeRonT6nbHCcW8AGxZrYe_YW2scxFxtVkMMOpAUQ",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "Catch fruit for three different five-item orders. Read the order strip, move your woven basket beneath the next apple or orange, and let unwanted fruit pass. Golden fruit can fill any order slot, while a wrong fruit removes two seconds and a bomb costs one of your three lives. The second orchard adds sideways wind, and correct catch streaks earn extra points. You begin with sixty seconds and gain four seconds for each completed basket. Includes offline play, pause, restart, a guide and a locally saved best score."
+    },
+    {
+      "title": "OakPxou",
+      "appId": "net.nowhere.bivouac.undrlip",
+      "url": "https://play.google.com/store/apps/details?id=net.nowhere.bivouac.undrlip",
+      "icon": "https://play-lh.googleusercontent.com/pcsb/AEecphbYVLk4xeQqYI0wvZ_mHeNWRfrchyIRggmHvZZ3On3T6RqXqBuuBmPfsz3XeK-0iDwGZg3xgtGhq8dJio8089umSi8kgPY",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "&quot;?? Multi-difficulty maze challenge<br><br>Easy difficulty: suitable for novices, short path, clear structure, easy to get started<br><br>Intermediate level of difficulty: The maze is more complex, with added bifurcation and detour challenges.<br><br>Difficulty: Exquisite design, intertwined routes, challenging the limits of intelligence<br><br>⏱️ Highest points record in local area<br><br>Each level is automatically scored based on time and steps.<br><br>Each difficulty has an independent highest score record list<br><br>Keep challenging and see if you can beat your best time<br><br>?? Completely playable offline<br><br>No internet required, you can play at any time even when the internet is disconnected<br><br>No ads, no pop-ups, focus on the maze experience<br><br>Automatically save game progress so you don’t have to worry about quitting midway<br><br>?? Exercise logic and spatial thinking<br><br>Plan paths, judge directions, and identify patterns<br><br>Each level is a mental exercise<br><br>A general educational game suitable for children, students and adults&quot;"
+    },
+    {
+      "title": "Qlamy: Ocean Bottom Scavenger",
+      "appId": "com.ptradarmediasurabaya.qlamy",
+      "url": "https://play.google.com/store/apps/details?id=com.ptradarmediasurabaya.qlamy",
+      "icon": "https://play-lh.googleusercontent.com/dP2P9XenhE4TeaARKb98lj1ntpdQpxmcDwky6V-UJrxpnTgJ0OUQyQTxbmQCRMWmibGsOT0YHY83mILki9P19g",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "Qlamy adalah game eat and grow yang mengajak pemain menjadi seekor kerang kecil yang hidup di dasar laut. Jelajahi lingkungan bawah laut dan cari kerang yang ukurannya lebih kecil untuk dimakan agar tubuh kerang terus berkembang. Setiap kerang yang berhasil dimakan akan memberikan skor dan membantu kerang tumbuh menjadi semakin besar.<br><br>Namun, tidak semua kerang dapat dimakan dengan aman karena kerang yang lebih besar merupakan ancaman bagi kerang yang kamu kendalikan. Hindari kerang besar yang berenang di sekitar area permainan dan jangan sampai bertabrakan dengan mereka. Amati lingkungan sekitar dengan cermat dan pilih target yang tepat agar dapat terus bertahan hidup.<br><br>Semakin banyak kerang kecil yang berhasil dimakan, semakin tinggi skor yang bisa kamu dapatkan. Pertumbuhan ukuran kerang akan membuka kesempatan untuk menghadapi target yang sebelumnya terlalu besar untuk dimakan. Manfaatkan setiap kesempatan untuk mendapatkan makanan sambil tetap menjaga jarak dari kerang yang berbahaya.<br><br>Kendalikan kerangmu dengan hati hati dan terus bergerak menjelajahi dasar laut untuk menemukan mangsa berikutnya. Tentukan kapan harus mengejar kerang kecil dan kapan harus menghindari kerang yang lebih besar. Keseimbangan antara mencari makanan dan menghindari bahaya menjadi kunci untuk mendapatkan skor tinggi. Bertahan selama mungkin, makan sebanyak banyaknya, tumbuh menjadi kerang yang lebih besar, dan raih skor terbaikmu di Qlamy."
+    },
+    {
+      "title": "777 CoicRem",
+      "appId": "ind.dgotica.eanilid.unbowed",
+      "url": "https://play.google.com/store/apps/details?id=ind.dgotica.eanilid.unbowed",
+      "icon": "https://play-lh.googleusercontent.com/7MAZnRSObDz8bmivdalE_ZitCczJY-1eDGJlb7UL-Z1wGb36hImZlinxnm_6vAtFqSlozXzCCenTXTZaBtLy",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "Pilot a small ship through a thirty-six-second cargo mission. Meteor corridors lead into drifting asteroid formations and crossing currents, so surviving requires more than staying in one place. Recover at least six crystals from the openings, and decide when a blue shield is worth a route change. A shield absorbs one impact; three unprotected impacts end the flight. Reach the exit with enough cargo to complete all three sectors. Includes offline play, pause, restart, a guide and a locally saved best score."
+    },
+    {
+      "title": "Pneumatization Lowball Goo",
+      "appId": "com.hoobola.ilitant",
+      "url": "https://play.google.com/store/apps/details?id=com.hoobola.ilitant",
+      "icon": "https://play-lh.googleusercontent.com/J1IKl1LfTuAabc9J5UakgcDPj56VeBW1gRb248XrRjyKyR6erlhRjFajiynSPwBIMYP00gxIXSWKIzNpD4tayg",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "&quot;??️ Brick Breaker game interface<br>Control the white baffle at the bottom and bounce the small white ball to hit the bricks above.<br><br>If the little white ball is not caught, the game will end immediately<br><br>After successfully breaking all the bricks, the challenge is completed and the scoreboard pop-up window will pop up automatically.<br><br>The pop-up window displays the total score and total time clearly and clearly<br><br>?? Game records<br>Automatically record the score, time and start time of each game<br><br>Users can view historical results and track progress at any time<br><br>Supports sorting by time to view recent game performance<br><br>⚙️ Game settings<br>Provides multiple game difficulty adjustment options<br><br>The higher the difficulty, the faster the ball runs and the more exciting the challenge is.<br><br>Switch difficulty at any time to adapt to different player habits and desire for challenge<br><br>??Feature highlights:<br>Play offline, no internet required<br><br>No ad interference, focus on gaming experience<br><br>Simple interface, lightweight and smooth, adaptable to all devices<br><br>Lightweight installation, suitable for playing a game anytime, anywhere&quot;"
+    },
+    {
+      "title": "Corvine Macrocyst",
+      "appId": "ind.bragssgart.tepontymy",
+      "url": "https://play.google.com/store/apps/details?id=ind.bragssgart.tepontymy",
+      "icon": "https://play-lh.googleusercontent.com/feJR7LUFABLtVMtD6VPMqg1Wa0jLKgTYknJ2wgpne2G04I8u_RgltH6uSQx8eFLoFqoR_Gtt8Lkr6cZXw-LWZA",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "Sixteen symbols drop into a glowing 4×4 grid. One swipe sends every row racing for the highest total. Dice, slots and neon icons all carry fixed values; no hidden multipliers, no surprise rules. When the grid settles, each row is scored and only the strongest line surges into your balance. It feels part slot, part puzzle: read the layout, feel the odds, chase that perfect four-of-a-kind bonus. Rounds are fast, feedback is instant, and every spin redraws the board into a new little burst of probability."
+    },
+    {
+      "title": "Daytaller Implausibly Gal",
+      "appId": "com.dsciits.earully",
+      "url": "https://play.google.com/store/apps/details?id=com.dsciits.earully",
+      "icon": "https://play-lh.googleusercontent.com/gs83ODyDQA5pWKfgUICYyETRssyqNrhBPJSeBn5zAg_3XM70IX50YS3GI38FdbUkeClV-m9Pxb-ty773Q1-kyQ",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "&quot;In this game you need:<br><br>- Control the aircraft **move left and right** to **avoid obstacles randomly falling from above**.<br>- Obstacles will appear **from time to time** in the game, and their number and speed will **gradually increase in difficulty** as time goes by.<br>- The game will automatically record your: <br>- ✨ Score (calculated based on survival time and obstacle avoidance success rate) <br>- ??Choose difficulty (low/medium/high) <br>- ⏱️ Actual game time <br>- ?? Game start time (date timestamp)<br><br>---<br><br>## ?? Operation method<br><br>- This game uses **mobile phone gyroscope control**, just **tilt the device left and right** to make the fighter plane move.<br>- Sensitive touch, experience immersive flight control!<br><br>---<br><br>## ??Obstacle system<br><br>- There are **5 different shapes** of obstacles, and each time they appear, one will be **randomly selected**.<br>- They will fall from the top of the screen at **random intervals**.<br>- The falling speed will **gradually speed up** as you survive, stay alert!<br><br>---<br><br>## ?? Set options<br><br>Through the settings page, you can customize your gaming experience:<br><br>1. **Select Difficulty Level**: Affects the speed of obstacles<br>2. **Select background**: Three vertical screen background images are available, which makes the vision richer.<br>3. **Choose aircraft style**: Three character bodies for you to switch between<br><br>All settings will be **auto-saved** on exit.<br><br>---<br><br>## ?? Game records<br><br>The game will be automatically saved after the game ends:<br><br>- Final score<br>- Elapsed time (format: `mm:ss`)<br>- Game difficulty<br>- Timestamp (year/month/day hour:minute)<br><br>You can view all historical data in the **Game Record Page**, and the data will be displayed in a beautiful list format.<br><br>---<br><br>## ?? Tips<br><br>- Try to keep the device operating smoothly and avoid accidental touches.<br>- Surviving for a long time is the key to high scores, so stay focused!<br>- If you want to challenge yourself, try the advanced difficulty??<br><br>---&quot;"
+    },
+    {
+      "title": "Antigua Gerfalcon",
+      "appId": "cn.felonus.fllight.ha",
+      "url": "https://play.google.com/store/apps/details?id=cn.felonus.fllight.ha",
+      "icon": "https://play-lh.googleusercontent.com/pm67IQ02eUCkxAXRwISrTShY8rqu3chxzV1p5wMC5XntgK5tRZwHjBuYu_i43PHOxPZp89ppehVLV32fxl2r",
+      "developer": "DEVORG069",
+      "currency": "PHP",
+      "price": 0,
+      "free": true,
+      "summary": "The compact board finishes spins fast. Match three or more of a symbol anywhere among the six cells to score; larger repeats on such a small field can nearly clear the veil in one hit. Great for short sessions between longer grid games.&quot;"
+    }
+  ],
+  "suggest": [
+    "tongits",
+    "tongits zingplay",
+    "tongits star",
+    "tongits mania pro",
+    "tongits online games real money gcash"
+  ]
+}

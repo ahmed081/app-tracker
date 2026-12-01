@@ -24,6 +24,9 @@ class RadarScorerTest {
     private static final LocalDate TODAY = LocalDate.parse("2026-10-23");
     private static final Instant T0 = Instant.parse("2026-10-09T00:00:00Z");
     private static final int TWELVE_HOURS = 720;
+    private static final List<Reason> APP_STORE_REASONS = List.of(Reason.NEW_APP, Reason.NEW_IN_CHARTS, Reason.CLIMBING,
+            Reason.STEADY, Reason.RATINGS_GROWING, Reason.RATINGS_FAST, Reason.UNKNOWN_THEME, Reason.HAS_FOLLOWERS,
+            Reason.MULTI_COUNTRY, Reason.NEW_DEVELOPER);
 
     /** One reading every 12 hours from T0. */
     private static List<Reading> every12h(int... ranks) {
@@ -41,7 +44,8 @@ class RadarScorerTest {
         Move climbing = Move.of(every12h(80, 70, 60, 40), T0, T0.plus(Duration.ofHours(36)), 100, TWELVE_HOURS, 3);
         Facts all = new Facts(TODAY.minusDays(90), true, climbing, 100, 130, true, true, true, 2, true);
         List<Reason> reasons = RadarScorer.reasons(all, TODAY);
-        assertEquals(List.of(Reason.values()), reasons);
+        // An App Store app gets exactly the ten original reasons, never a Google Play one.
+        assertEquals(APP_STORE_REASONS, reasons);
         assertEquals(2 + 2 + 2 + 1 + 2 + 1 + 2 + 3 + 1 + 1, RadarScorer.score(reasons));
         assertTrue(RadarScorer.reasons(facts(TODAY.minusDays(91), false, null, null, null), TODAY).isEmpty());
     }
@@ -149,5 +153,34 @@ class RadarScorerTest {
         assertNull(RadarService.window("0d"));
         assertNull(RadarService.window("2w"));
         assertNull(RadarService.window("abc"));
+    }
+
+    // ----------------------------------------------------- Google Play (M11.1)
+
+    @Test
+    void playReasonsNeedPlayFacts() {
+        Move climbing = Move.of(every12h(80, 70, 60, 40), T0, T0.plus(Duration.ofHours(36)), 100, TWELVE_HOURS, 3);
+        Facts apple = new Facts(TODAY.minusDays(90), true, climbing, 100, 130, true, true, true, 2, true);
+        RadarScorer.PlayFacts hits = new RadarScorer.PlayFacts(true, 100_000L, 120_000L, 2, 10, 5);
+        Facts play = new Facts(TODAY.minusDays(90), true, climbing, 100, 130, true, true, true, 2, true, hits);
+        List<Reason> playReasons = RadarScorer.reasons(play, TODAY);
+        assertEquals(List.of(Reason.values()), playReasons);
+        assertEquals(RadarScorer.score(RadarScorer.reasons(apple, TODAY)) + 2 + 2 + 2 + 1, RadarScorer.score(playReasons));
+        // The same facts without Play data score exactly as before.
+        Facts samePlayAppWithoutExtras = new Facts(TODAY.minusDays(90), true, climbing, 100, 130, true, true, true, 2, true, null);
+        assertEquals(RadarScorer.reasons(apple, TODAY), RadarScorer.reasons(samePlayAppWithoutExtras, TODAY));
+    }
+
+    @Test
+    void playReasonThresholds() {
+        java.util.function.Function<RadarScorer.PlayFacts, List<Reason>> r = p ->
+                RadarScorer.reasons(new Facts(null, false, null, null, null, false, false, false, 1, false, p), TODAY);
+        assertEquals(List.of(), r.apply(new RadarScorer.PlayFacts(false, 100_000L, 119_999L, 1, 9, 5)));
+        assertEquals(List.of(Reason.INSTALLS_GROWING), r.apply(new RadarScorer.PlayFacts(false, 100_000L, 120_000L, 0, 0, 0)));
+        assertEquals(List.of(), r.apply(new RadarScorer.PlayFacts(false, 0L, 5_000L, 0, 0, 0)));        // from 0: unknown growth
+        assertEquals(List.of(Reason.SIMILAR_TO_HITS), r.apply(new RadarScorer.PlayFacts(false, null, null, 2, 0, 0)));
+        assertEquals(List.of(), r.apply(new RadarScorer.PlayFacts(false, null, null, 0, 4, 0)));          // fewer than 5
+        assertEquals(List.of(Reason.REVIEWS_SURGE), r.apply(new RadarScorer.PlayFacts(false, null, null, 0, 6, 3)));
+        assertEquals(List.of(Reason.JUST_LAUNCHED), r.apply(new RadarScorer.PlayFacts(true, null, null, 0, 0, 0)));
     }
 }

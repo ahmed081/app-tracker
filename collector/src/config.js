@@ -38,6 +38,8 @@ export const config = {
     backoffAfterFailedSlots: num(process.env.PLAY_BACKOFF_AFTER_FAILED_SLOTS, 3),
     detailsPerHour: num(process.env.PLAY_DETAILS_PER_HOUR, 100),
     detailsPerPass: num(process.env.PLAY_DETAILS_PER_PASS, 10),
+    // M11.1 extras: at most this many requests per pass (the hourly budget is set in Settings).
+    extrasPerPass: num(process.env.PLAY_EXTRAS_PER_PASS, 10),
     lang: process.env.PLAY_LANG ?? 'en',
   },
 

@@ -52,6 +52,7 @@ export function AppShell() {
             {chart && <NavLink to={paths.movers(chart.key)} className={navItem}>{t('nav.movers')}</NavLink>}
             <NavLink to={paths.watchlist} className={navItem}>{t('nav.watchlist')}</NavLink>
             <NavLink to={paths.radar} className={navItem}>{t('nav.radar')}</NavLink>
+            {paths.store === 'play' && <NavLink to={paths.upcoming} className={navItem}>{t('nav.upcoming')}</NavLink>}
           </nav>
           <form role="search" onSubmit={onSearch} className="order-last w-full sm:order-none sm:ms-auto sm:w-60">
             <label htmlFor="app-search" className="sr-only">{t('search.label')}</label>

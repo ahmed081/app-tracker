@@ -43,6 +43,11 @@ export const REASONS: Record<RadarReason, { order: number; tone: ReasonTone; poi
   RATINGS_FAST: { order: 7, tone: 'up', points: 1 },
   MULTI_COUNTRY: { order: 8, tone: 'neutral', points: 1 },
   NEW_DEVELOPER: { order: 9, tone: 'neutral', points: 1 },
+  // Google Play only (Milestone 11.1): from the extras' data.
+  JUST_LAUNCHED: { order: 10, tone: 'accent', points: 2 },
+  INSTALLS_GROWING: { order: 11, tone: 'up', points: 2 },
+  SIMILAR_TO_HITS: { order: 12, tone: 'accent', points: 2 },
+  REVIEWS_SURGE: { order: 13, tone: 'up', points: 1 },
 };
 
 /** Known reasons only (a newer backend may send more), in chip order. */

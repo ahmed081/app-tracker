@@ -27,6 +27,8 @@ import com.apptracker.radar.RadarRepository.AppInfo;
 import com.apptracker.radar.RadarRepository.FirstSeen;
 import com.apptracker.radar.RadarRepository.Ratings;
 import com.apptracker.radar.RadarRepository.ScopeChart;
+import com.apptracker.play.PlayRadarSource;
+import com.apptracker.config.Stores;
 import com.apptracker.radar.RadarScorer.Facts;
 import com.apptracker.radar.RadarScorer.Move;
 import org.springframework.dao.DuplicateKeyException;
@@ -93,8 +95,12 @@ public class RadarService {
     private final int gapFactor;
     private final Map<Key, Cached> cache = new ConcurrentHashMap<>();
 
-    public RadarService(RadarRepository repo, QueryRepository query, Clock clock, AppProperties props) {
+    private final PlayRadarSource play;
+
+    public RadarService(RadarRepository repo, QueryRepository query, Clock clock, AppProperties props,
+                        PlayRadarSource play) {
         this.repo = repo;
+        this.play = play;
         this.query = query;
         this.clock = clock;
         this.gapFactor = props.events().gapFactor();
@@ -205,9 +211,14 @@ public class RadarService {
                 .map(a -> new Member(a.appId(), a.developerId(), a.firstSeen(), a.words(),
                         String.join(" ", words.words(info.get(a.appId()).name())), followerEligible.test(a.appId())))
                 .toList();
-        List<Cluster> clusters = Clusters.find(members, emergingSet,
-                m -> (!k.showDismissed() && dismissed.contains(m.appId()))
-                        || (k.hideKnown() && known.matches(text.get(m.appId()))));
+        Predicate<Member> hiddenOriginator = m -> (!k.showDismissed() && dismissed.contains(m.appId()))
+                || (k.hideKnown() && known.matches(text.get(m.appId())));
+        // Google Play only (M11.1): Google's similar-app links are one more way to follow an app.
+        boolean isPlay = Stores.PLAY.equals(k.store());
+        Set<String> links = isPlay ? play.links(k.country(), population, today) : Set.of();
+        List<Cluster> clusters = isPlay
+                ? Clusters.find(members, emergingSet, hiddenOriginator, (a, b) -> links.contains(a + "|" + b))
+                : Clusters.find(members, emergingSet, hiddenOriginator);
         Set<Long> originators = clusters.stream().map(Cluster::originatorId).collect(Collectors.toSet());
 
         // Where every app ranks now, in every enabled country.
@@ -224,6 +235,16 @@ public class RadarService {
         rankedGains.keySet().retainAll(bestChart.keySet());
         Set<Long> fast = RadarScorer.fastest(rankedGains);
 
+        // Google Play only (M11.1): launches, installs, similarity to hits, review surges.
+        Map<Long, RadarScorer.PlayFacts> playFacts = Map.of();
+        if (isPlay) {
+            Set<Long> top25 = latest.stream().filter(r -> r.country().equals(k.country()) && r.rank() <= 25)
+                    .map(ChartRank::appId).collect(Collectors.toSet());
+            playFacts = play.facts(k.country(), population, top25,
+                    LocalDate.ofInstant(periodStart, ZoneOffset.UTC), today);
+        }
+        Map<Long, RadarScorer.PlayFacts> playFactsFinal = playFacts;
+
         // App rows.
         Map<Long, String> chartKey = charts.stream().collect(Collectors.toMap(ScopeChart::id, ScopeChart::key));
         record Candidate(long appId, long chartId, Move move, List<Reason> reasons, int score) {
@@ -237,7 +258,8 @@ public class RadarService {
                     !known.matches(text.get(app)), originators.contains(app),
                     countriesOf.getOrDefault(app, Set.of()).size(),
                     reachedBody.contains(app) && a.developerFirstSeen() != null
-                            && RadarScorer.isNew(a.developerFirstSeen(), trackerStart, periodStart));
+                            && RadarScorer.isNew(a.developerFirstSeen(), trackerStart, periodStart),
+                    playFactsFinal.get(app));
             List<Reason> reasons = RadarScorer.reasons(f, today);
             return new Candidate(app, chartId, m, reasons, RadarScorer.score(reasons));
         };

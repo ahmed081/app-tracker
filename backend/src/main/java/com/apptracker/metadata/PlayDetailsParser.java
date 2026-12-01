@@ -57,7 +57,7 @@ public final class PlayDetailsParser {
                 text(r, "title") == null ? "" : text(r, "title"),
                 appId,                                   // the package name is the bundle id
                 text(r, "developer"),
-                text(r, "developerLegalName"),
+                null,                                    // no legal name: the collector strips it (M11.1 §6)
                 null,                                    // Play's developer id is not an Apple id
                 description,
                 decimal(r, "price"),
@@ -83,11 +83,12 @@ public final class PlayDetailsParser {
                 intValue(r, "ratings"),
                 null,
                 null,
-                longValue(r, "minInstalls"));
+                longValue(r, "minInstalls"),
+                longValue(r, "maxInstalls"));
     }
 
     /** "Nov 16, 2018" → that day at 00:00 UTC; null when missing or unreadable. */
-    static Instant releaseDate(String text) {
+    public static Instant releaseDate(String text) {
         if (text == null || text.isBlank()) return null;
         String s = text.trim();
         for (DateTimeFormatter f : DATE_FORMATS) {

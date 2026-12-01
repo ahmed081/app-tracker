@@ -14,7 +14,12 @@ public enum Reason {
     UNKNOWN_THEME(2),      // name and subtitle match no known theme
     HAS_FOLLOWERS(3),      // originator of a cluster with 2 followers or more
     MULTI_COUNTRY(1),      // ranks in 2 enabled countries or more
-    NEW_DEVELOPER(1);      // the developer is new to the tracker
+    NEW_DEVELOPER(1),      // the developer is new to the tracker
+    // Google Play only (Milestone 11.1): never given to an App Store app.
+    JUST_LAUNCHED(2),      // pre-registration or early access ended within the period
+    INSTALLS_GROWING(2),   // installs up 20% or more over 7 days
+    SIMILAR_TO_HITS(2),    // listed by Google as similar to 2 apps or more of the Top 25
+    REVIEWS_SURGE(1);      // new reviews over 7 days at least twice the previous 7 days (5 or more)
 
     public final int points;
 

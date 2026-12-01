@@ -43,6 +43,8 @@ before(async () => {
     genres: await import('../src/genres.js'),
     http: await import('../src/apple/http.js'),
     play: await import('../src/play/client.js'),
+    extras: await import('../src/play/extras/index.js'),
+    extrasSettings: await import('../src/play/extras/settings.js'),
   };
   const sql = (f) => readFile(new URL(`../db/${f}`, import.meta.url), 'utf8');
   await m.db.pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
@@ -52,6 +54,8 @@ before(async () => {
   await m.db.pool.query('UPDATE tracking SET interval_minutes = 60');
   // Milestone 11: every test below runs on the schema with the store dimension.
   await m.db.pool.query(await sql('play.sql'));
+  // Milestone 11.1: the extras' tables (raw_play_details.requested_by is used by M11's details queue).
+  await m.db.pool.query(await sql('play_extras.sql'));
 });
 
 after(async () => {
@@ -287,4 +291,100 @@ test('play.sql: safe to re-run, Apple targets unchanged, older Apple inserts sti
   await assert.rejects(q(`INSERT INTO app (store, store_app_id, apple_app_id, first_seen_at, last_seen_at)
                           VALUES ('play', 'com.m11.x', '1', now(), now())`), /app_store_check/);
   await assert.rejects(q(`INSERT INTO genre (id, name) VALUES (900500, 'Not Apple')`), /genre_play_range_check/);
+});
+
+test('play_extras.sql: safe to re-run, and neither role can delete', { skip }, async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const role of ['app_collector', 'app_backend']) {
+    await q(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN CREATE ROLE ${role} NOLOGIN; END IF; END $$`);
+  }
+  const extras = await readFile(new URL('../db/play_extras.sql', import.meta.url), 'utf8');
+  await m.db.pool.query(extras);
+  await m.db.pool.query(extras);
+  const tables = ['raw_play_extra', 'play_app_status_day', 'play_installs_day', 'play_similar', 'play_developer_app',
+    'play_review_day', 'play_review_text', 'play_suggest'];
+  for (const t of tables) {
+    for (const role of ['app_collector', 'app_backend']) {
+      const [r] = await q(`SELECT has_table_privilege($1, $2, 'DELETE') AS del, has_table_privilege($1, $2, 'TRUNCATE') AS tr`, [role, t]);
+      assert.deepEqual(r, { del: false, tr: false }, `${role} on ${t}`);
+    }
+  }
+  const [p] = await q(`SELECT has_table_privilege('app_collector', 'raw_play_extra', 'INSERT') AS c_ins,
+                              has_table_privilege('app_backend', 'raw_play_extra', 'INSERT') AS b_ins,
+                              has_column_privilege('app_backend', 'raw_play_extra', 'processed_at', 'UPDATE') AS b_upd,
+                              has_table_privilege('app_backend', 'play_similar', 'INSERT') AS b_derived,
+                              has_table_privilege('app_collector', 'play_similar', 'INSERT') AS c_derived`);
+  assert.deepEqual(p, { c_ins: true, b_ins: false, b_upd: true, b_derived: true, c_derived: false });
+  assert.equal((await q(`SELECT count(*)::int AS n FROM information_schema.columns
+                         WHERE table_name = 'raw_play_details' AND column_name = 'requested_by'`))[0].n, 1);
+});
+
+test('Play extras: jobs within the budget, personal data stripped, pause after failures', { skip }, async () => {
+  const { readFile } = await import('node:fs/promises');
+  const fx = JSON.parse(await readFile(new URL('./fixtures/play-extras.json', import.meta.url), 'utf8'));
+  const calls = { app: 0, similar: 0, developer: 0, reviews: 0, suggest: 0 };
+  const lib = {
+    app: async ({ appId }) => { calls.app++; return { ...fx.app, appId }; },
+    similar: async () => { calls.similar++; return fx.similar; },
+    developer: async () => { calls.developer++; return fx.developer; },
+    reviews: async () => { calls.reviews++; return { data: fx.reviews.data, nextPaginationToken: null }; },
+    suggest: async () => { calls.suggest++; return fx.suggest; },
+  };
+  const play = m.play.createPlayClient({ lib, sleepImpl: async () => {}, minIntervalMs: 0, jitterMaxMs: 0 });
+  const on = (extra) => ({ ...extra, enabled: true });
+  const base = m.extrasSettings.mergeSettings(null);
+  const settings = {
+    budgetPerHour: 200,
+    extras: Object.fromEntries(Object.entries(base.extras).map(([id, e]) => [id, on(e)])),
+  };
+  settings.extras.suggest.terms = ['tongits'];
+  settings.extras.suggest.useRadarThemes = false;
+  const cfg = { play: { extrasPerPass: 40 } };
+  // Two days later: the details fetched by the Play chart test are due again.
+  const now = new Date(Date.now() + 2 * 86_400_000);
+
+  // All off: nothing happens.
+  assert.deepEqual(await m.extras.collectPlayExtras({ play, now, log: silent, cfg, settings: base }), { requests: 0, ok: 0, failed: 0 });
+
+  const first = await m.extras.collectPlayExtras({ play, now, log: silent, cfg, settings });
+  assert.equal(first.failed, 0);
+  const [used] = await q(`SELECT (SELECT COALESCE(sum(requests), 0)::int FROM raw_play_extra) AS extra,
+                                 (SELECT count(*)::int FROM raw_play_details WHERE requested_by = 'extras') AS details`);
+  assert.ok(used.extra + used.details <= 40, `per-pass cap: ${JSON.stringify(used)}`);
+  assert.ok(calls.app > 0 && calls.similar > 0 && calls.reviews > 0 && calls.suggest === 1, JSON.stringify(calls));
+
+  // Nothing personal reached the database.
+  const bodies = (await q(`SELECT body FROM raw_play_extra WHERE body IS NOT NULL
+                           UNION ALL SELECT body FROM raw_play_details WHERE body IS NOT NULL`)).map((r) => r.body).join('\n');
+  assert.doesNotMatch(bodies, /Example User|userName|userImage|reviewId=|developerEmail|developerLegal|someone@example\.com|Example comment/);
+  const [rev] = await q(`SELECT body::jsonb -> 'reviews' -> 0 AS r, requests FROM raw_play_extra WHERE kind = 'reviews' LIMIT 1`);
+  assert.equal(rev.r.text, 'Example review text 1');
+  assert.equal(rev.r.replied, true);
+
+  // Similar apps got app rows, so links can point at them.
+  const simIds = fx.similar.map((a) => a.appId);
+  assert.equal((await q(`SELECT count(*)::int AS n FROM app WHERE store = 'play' AND store_app_id = ANY($1)`, [simIds]))[0].n, simIds.length);
+
+  // Next pass: the developer ids are now known from the new details, so the developer job runs.
+  await m.extras.collectPlayExtras({ play, now: new Date(now.getTime() + 60_000), log: silent, cfg, settings });
+  assert.ok(calls.developer >= 1, 'developer() called');
+  const [dev] = await q(`SELECT term, body::jsonb -> 0 ->> 'appId' AS first FROM raw_play_extra WHERE kind = 'developer' LIMIT 1`);
+  assert.equal(dev.term, 'Playjoy');
+  assert.equal(dev.first, fx.developer[0].appId);
+
+  // Budget used up (rows are stamped with the real time): the extras wait for the next hour.
+  const tight = { ...settings, budgetPerHour: 1 };
+  assert.equal((await m.extras.collectPlayExtras({ play, now: new Date(), log: silent, cfg, settings: tight })).requests, 0);
+
+  // Three failures in a row pause an extra for 6 hours; the others carry on.
+  const later = new Date(now.getTime() + 3 * 86_400_000);
+  for (let i = 0; i < 3; i++) {
+    await q(`INSERT INTO raw_play_extra (kind, term, country_code, collected_at, source, error)
+             VALUES ('suggest', 'x${i}', 'ph', $1, 'test', 'play: 503')`, [new Date(later.getTime() - 3_600_000 + i)]);
+  }
+  const before = calls.suggest;
+  const logs = [];
+  await m.extras.collectPlayExtras({ play, now: later, log: (l) => logs.push(l), cfg, settings });
+  assert.equal(calls.suggest, before, 'suggest paused');
+  assert.ok(logs.some((l) => /suggest paused until/.test(l)), logs.join('\n'));
 });

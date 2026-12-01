@@ -14,6 +14,7 @@ import { flag, useFormat } from '@/i18n/format';
 import { RankHistoryChart, type VersionMark } from '@/components/charts/RankHistoryChart';
 import { EventList } from '@/components/app/EventList';
 import { FollowMenu } from '@/components/app/FollowButton';
+import { PlayAppPanels, PlayStatusLine } from '@/components/play/PlayAppPanels';
 import { Freshness } from '@/components/app/Freshness';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { RisingTag } from '@/components/ui/Badges';
@@ -79,6 +80,7 @@ function AppDetails({ app }: { app: AppResponse }) {
       )}
 
       <IdentityHeader app={app} listing={listing} name={name} perf={perf} chart={chart} />
+      <PlayStatusLine app={app} />
 
       {app.charts.length > 1 && (
         <nav aria-label={t('app.chartsOfApp')} className="flex flex-wrap gap-2">
@@ -104,6 +106,8 @@ function AppDetails({ app }: { app: AppResponse }) {
         </Panel>
         {perf && <PerformancePanel perf={perf} />}
       </div>
+
+      <PlayAppPanels app={app} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <RatingsPanel appId={app.storeAppId} listing={listing} />

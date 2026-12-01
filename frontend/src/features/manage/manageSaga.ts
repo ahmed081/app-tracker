@@ -26,6 +26,7 @@ export const INVALIDATES: Record<MutationName, ResourceName[]> = {
   createTheme: RADAR,
   updateTheme: RADAR,
   dismissApp: ['radar'],
+  savePlayExtras: ['playExtras'],
 };
 
 function* onMutation(action: ReturnType<typeof manageActions.mutationRequested>) {

@@ -4,6 +4,8 @@ import { cn } from '@/components/ui/cn';
 import { useStorePaths } from '@/features/store/useStore';
 
 const TABS = ['tracking', 'countries', 'rules', 'status'] as const;
+/** Google Play only: the extras (Milestone 11.1). */
+const PLAY_TABS = ['tracking', 'countries', 'rules', 'extras', 'status'] as const;
 
 /** The Settings menu: what to collect, where, the event rules, and whether collection is healthy. */
 export function SettingsLayout() {
@@ -20,7 +22,7 @@ export function SettingsLayout() {
         <p className="mt-1 text-[13.5px] text-ink-3">{t('manage.subtitle')}</p>
       </div>
       <nav aria-label={t('manage.title')} className="flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((name) => <NavLink key={name} to={paths.settings(name)} className={tab}>{t(`manage.tab.${name}`)}</NavLink>)}
+        {(paths.store === 'play' ? PLAY_TABS : TABS).map((name) => <NavLink key={name} to={paths.settings(name)} className={tab}>{t(`manage.tab.${name}`)}</NavLink>)}
       </nav>
       <Outlet />
     </div>

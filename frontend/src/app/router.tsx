@@ -14,6 +14,7 @@ const partPages = (): RouteObject[] => [
   { path: 'apps/:appId', lazy: async () => ({ Component: (await import('@/pages/AppPage')).AppPage }) },
   { path: 'watchlist', lazy: async () => ({ Component: (await import('@/pages/WatchlistPage')).WatchlistPage }) },
   { path: 'radar', lazy: async () => ({ Component: (await import('@/pages/RadarPage')).RadarPage }) },
+  { path: 'upcoming', lazy: async () => ({ Component: (await import('@/pages/UpcomingPage')).UpcomingPage }) },
   { path: 'search', lazy: async () => ({ Component: (await import('@/pages/SearchPage')).SearchPage }) },
   {
     path: 'settings',
@@ -23,6 +24,7 @@ const partPages = (): RouteObject[] => [
       { path: 'tracking', lazy: async () => ({ Component: (await import('@/pages/settings/TrackingPage')).TrackingPage }) },
       { path: 'countries', lazy: async () => ({ Component: (await import('@/pages/settings/CountriesPage')).CountriesPage }) },
       { path: 'rules', lazy: async () => ({ Component: (await import('@/pages/settings/RulesPage')).RulesPage }) },
+      { path: 'extras', lazy: async () => ({ Component: (await import('@/pages/settings/PlayExtrasPage')).PlayExtrasPage }) },
       { path: 'status', lazy: async () => ({ Component: (await import('@/pages/settings/StatusPage')).StatusPage }) },
     ],
   },

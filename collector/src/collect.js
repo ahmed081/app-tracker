@@ -8,6 +8,7 @@ import { config } from './config.js';
 import { SOURCE, buildFeedUrl } from './apple/feed.js';
 import { SOURCE as PLAY_SOURCE, describeList, createPlayClient } from './play/client.js';
 import { collectPlayDetails } from './play/details.js';
+import { collectPlayExtras } from './play/extras/index.js';
 import { sleep } from './apple/http.js';
 import { syncCharts, dueCharts, findChartBySpec } from './charts.js';
 import { ingestRawReading } from './ingest.js';
@@ -88,7 +89,7 @@ export async function collectChart(chart, { http, play, now = new Date(), log = 
 
 /**
  * One scheduler pass: sync charts from config, then collect every due chart
- * (Apple first), then fetch a few Play app details. `store` limits the pass
+ * (Apple first), then fetch a few Play app details, then the Play extras. `store` limits the pass
  * to one store ('apple' or 'play').
  */
 export async function collectDue({ http, play = null, store = null, now = new Date(), jitter = true, log = console.log }) {
@@ -112,6 +113,12 @@ export async function collectDue({ http, play = null, store = null, now = new Da
       await collectPlayDetails({ play: () => (play ??= createPlayClient()), now, log });
     } catch (err) {
       log(`play details error: ${err.message}`);
+    }
+    // Milestone 11.1: the extras come last, within their own budget.
+    try {
+      await collectPlayExtras({ play: () => (play ??= createPlayClient()), now, log });
+    } catch (err) {
+      log(`play extras error: ${err.message}`);
     }
   }
   return results;

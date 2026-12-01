@@ -20,10 +20,13 @@ export function createFormatters(language: string, t: (key: string, opts?: Recor
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   const list = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' });
   let regions: Intl.DisplayNames | null = null;
+  let languages: Intl.DisplayNames | null = null;
   try {
     regions = new Intl.DisplayNames([locale], { type: 'region' });
+    languages = new Intl.DisplayNames([locale], { type: 'language' });
   } catch {
     regions = null;
+    languages = null;
   }
 
   return {
@@ -52,6 +55,8 @@ export function createFormatters(language: string, t: (key: string, opts?: Recor
     },
     bytes: (b: number | null | undefined) => (b == null ? '—' : t('unit.megabytes', { value: num.format(Math.round(b / 1_000_000)) })),
     country: (code: string) => regions?.of(code.toUpperCase()) ?? code.toUpperCase(),
+    /** "en" → "English" / "الإنجليزية". */
+    language: (code: string) => languages?.of(code) ?? code,
     /** "Philippines, Japan and Brazil" */
     list: (items: string[]) => list.format(items),
     /** Genre names from Apple are English; known ones are translated. */

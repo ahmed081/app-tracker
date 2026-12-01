@@ -28,7 +28,11 @@ describe('reason chips', () => {
   });
 
   it('carry the backend points', () => {
-    expect(Object.values(REASONS).reduce((s, r) => s + r.points, 0)).toBe(17);
+    const PLAY_ONLY = ['JUST_LAUNCHED', 'INSTALLS_GROWING', 'SIMILAR_TO_HITS', 'REVIEWS_SURGE'];
+    const points = (play: boolean) => Object.entries(REASONS)
+      .filter(([id]) => PLAY_ONLY.includes(id) === play).reduce((s, [, r]) => s + r.points, 0);
+    expect(points(false)).toBe(17);    // the App Store's reasons, unchanged
+    expect(points(true)).toBe(7);      // Google Play only (Milestone 11.1)
   });
 });
 

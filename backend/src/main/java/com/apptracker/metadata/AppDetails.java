@@ -46,7 +46,10 @@ public record AppDetails(
         BigDecimal ratingCurrentVersion,
         Integer ratingCountCurrentVersion,
         // Play only: lower bound of the installs range ("1,000,000+" → 1000000). Null for Apple.
-        Long installsMin) {
+        Long installsMin,
+        // Play only (M11.1): Google's precise install count. Changes daily, so it is not in the hash
+        // (play_installs_day keeps its history); the latest version row carries the latest value.
+        Long installsMax) {
 
     /** Apple's details (no installs). */
     public AppDetails(String appleAppId, String name, String bundleId, String developerName, String sellerName,
@@ -61,7 +64,7 @@ public record AppDetails(
                 formattedPrice, ageRating, version, versionReleasedAt, releaseNotes, releasedAt, sizeBytes,
                 minimumOsVersion, languages, primaryGenreId, primaryGenreName, genreIds, iconUrl, screenshotUrls,
                 ipadScreenshotUrls, websiteUrl, storeUrl, rating, ratingCount, ratingCurrentVersion,
-                ratingCountCurrentVersion, null);
+                ratingCountCurrentVersion, null, null);
     }
 
     /**

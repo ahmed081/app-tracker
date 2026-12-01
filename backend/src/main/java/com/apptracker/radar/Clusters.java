@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /**
@@ -47,6 +48,15 @@ public final class Clusters {
      */
     public static List<Cluster> find(Collection<Member> apps, Collection<String> emergingWords,
                                      Predicate<Member> hiddenOriginator) {
+        return find(apps, emergingWords, hiddenOriginator, (a, b) -> false);
+    }
+
+    /**
+     * Same, with an extra way to be similar: {@code linked(a, b)}, e.g. Google Play's
+     * "similar apps" links (Milestone 11.1). The App Store uses the method above.
+     */
+    public static List<Cluster> find(Collection<Member> apps, Collection<String> emergingWords,
+                                     Predicate<Member> hiddenOriginator, BiPredicate<Long, Long> linked) {
         List<Member> sorted = apps.stream().sorted(EARLIEST).toList();
         Map<String, Integer> uses = new HashMap<>();
         sorted.forEach(m -> m.words().forEach(w -> uses.merge(w, 1, Integer::sum)));
@@ -59,14 +69,14 @@ public final class Clusters {
             for (int j = i + 1; j < sorted.size(); j++) {
                 Member f = sorted.get(j);
                 if (f.followerEligible() && !f.developerKey().equals(o.developerKey())
-                        && f.firstSeen().isAfter(o.firstSeen()) && similar(o, f, rare)) {
+                        && f.firstSeen().isAfter(o.firstSeen()) && similar(o, f, rare, linked)) {
                     followers.add(f);
                 }
             }
             if (followers.size() < MIN_FOLLOWERS || hiddenOriginator.test(o)) continue;
             // The originator is the first app seen of its group: nothing similar came before it.
             boolean seenEarlier = false;
-            for (int j = 0; j < i && !seenEarlier; j++) seenEarlier = similar(sorted.get(j), o, rare);
+            for (int j = 0; j < i && !seenEarlier; j++) seenEarlier = similar(sorted.get(j), o, rare, linked);
             if (seenEarlier) continue;
             out.add(new Cluster(o.appId(), followers.stream().map(Member::appId).toList(), sharedWord(o, followers, rare)));
         }
@@ -74,6 +84,11 @@ public final class Clusters {
     }
 
     static boolean similar(Member a, Member b, Predicate<String> rare) {
+        return similar(a, b, rare, (x, y) -> false);
+    }
+
+    static boolean similar(Member a, Member b, Predicate<String> rare, BiPredicate<Long, Long> linked) {
+        if (linked.test(a.appId(), b.appId()) || linked.test(b.appId(), a.appId())) return true;
         for (String w : a.words()) {
             if (b.words().contains(w) && rare.test(w)) return true;
         }

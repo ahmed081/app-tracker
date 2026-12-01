@@ -212,7 +212,8 @@
       "tracking": "Tracking",
       "countries": "Countries",
       "rules": "Event rules",
-      "status": "Status"
+      "status": "Status",
+      "extras": "Play extras"
     },
     "action": {
       "cancel": "Cancel",
@@ -440,7 +441,8 @@
     "ranking": "Ranking",
     "settings": "Settings",
     "skip": "Skip to content",
-    "watchlist": "Watchlist"
+    "watchlist": "Watchlist",
+    "upcoming": "Upcoming"
   },
   "notFound": {
     "body": "The page you asked for does not exist.",
@@ -528,7 +530,11 @@
       "UNKNOWN_THEME": "Unknown theme",
       "HAS_FOLLOWERS": "Has followers",
       "MULTI_COUNTRY": "Several countries",
-      "NEW_DEVELOPER": "New developer"
+      "NEW_DEVELOPER": "New developer",
+      "JUST_LAUNCHED": "Just launched",
+      "INSTALLS_GROWING": "Installs growing",
+      "SIMILAR_TO_HITS": "Similar to hits",
+      "REVIEWS_SURGE": "Reviews surge"
     },
     "reasonHint": {
       "NEW_APP": "Released 90 days ago or less",
@@ -540,7 +546,11 @@
       "UNKNOWN_THEME": "Its name matches none of the known themes",
       "HAS_FOLLOWERS": "Apps from other developers that look like it came after it",
       "MULTI_COUNTRY": "Ranks in 2 countries or more",
-      "NEW_DEVELOPER": "The developer is new to the tracker"
+      "NEW_DEVELOPER": "The developer is new to the tracker",
+      "JUST_LAUNCHED": "Left pre-registration within the period",
+      "INSTALLS_GROWING": "Installs up 20% or more over 7 days",
+      "SIMILAR_TO_HITS": "Google lists it as similar to 2 or more Top 25 apps",
+      "REVIEWS_SURGE": "At least twice as many new reviews as the week before (5 or more)"
     },
     "dismiss": "Hide {{app}} from the Radar",
     "undismiss": "Show {{app}} on the Radar again",
@@ -765,5 +775,132 @@
     },
     "switch": "Store",
     "label": "Store"
+  },
+  "play": {
+    "notCharted": "Not in a tracked chart",
+    "badge": {
+      "preregistration": "Pre-registration",
+      "earlyAccess": "Early access",
+      "playPass": "Play Pass",
+      "ads": "Contains ads",
+      "iap": "In-app purchases"
+    },
+    "status": {
+      "upcomingSince_one": "In pre-registration since {{date}} ({{count}} day)",
+      "upcomingSince_other": "In pre-registration since {{date}} ({{count}} days)",
+      "launchedOn_one": "Launched on {{date}} ({{count}} day ago)",
+      "launchedOn_other": "Launched on {{date}} ({{count}} days ago)"
+    },
+    "installs": {
+      "title": "Installs",
+      "hint": "Google Play shows a range; the line uses its precise count when there is one.",
+      "none": "No installs data yet. Switch on the installs extra in Settings.",
+      "precise": "about {{value}}",
+      "growth": "{{percent}}% in 7 days",
+      "milestone": "{{date}}: {{from}} → {{to}}",
+      "range": {
+        "30d": "30D",
+        "90d": "90D",
+        "1y": "1Y"
+      }
+    },
+    "reviews": {
+      "title": "Reviews (last 7 days)",
+      "sample": "A sample of the newest reviews in {{language}}, not every review.",
+      "none": "No reviews collected yet. Switch on the reviews extra in Settings.",
+      "summary_one": "{{count}} new review, average {{average}}★, {{replies}}% answered by the developer",
+      "summary_other": "{{count}} new reviews, average {{average}}★, {{replies}}% answered by the developer",
+      "stars": "Reviews by stars",
+      "replied": "Developer replied"
+    },
+    "similar": {
+      "title": "Similar apps",
+      "hint": "As listed by Google Play",
+      "none": "No similar apps collected yet."
+    },
+    "developer": {
+      "title": "Developer's other games",
+      "none": "No other games collected for this developer."
+    },
+    "upcoming": {
+      "title": "Upcoming",
+      "subtitle": "Games in pre-registration, and games launched in the last 30 days",
+      "note": "Only games the tracker has seen are listed: from charts, similar apps and developers. A launch is the day pre-registration ended.",
+      "preregistration": "In pre-registration",
+      "preregistrationHint": "Open now, longest first",
+      "launched": "Recently launched",
+      "launchedHint": "Pre-registration ended in the last 30 days",
+      "noneUpcoming": "No game in pre-registration right now.",
+      "noneLaunched": "No launch in the last 30 days."
+    },
+    "extras": {
+      "intro": "Extra data from Google Play, collected after the charts within an hourly request budget. Every extra is off until you switch it on.",
+      "pausedTitle": "Paused after 3 failures in a row",
+      "paused": "{{job}} until {{until}}",
+      "budgetTitle": "Request budget",
+      "budgetHint": "The most requests the extras may make per hour, all extras together. Charts always come first.",
+      "budget": "Requests per hour",
+      "usage": "{{hour}} requests in the last hour (budget {{budget}}), {{day}} in the last 24 hours.",
+      "saved": "Saved. The collector applies it within a minute.",
+      "jobUsage_one": "{{job}}: {{count}} request in the last 24 hours, {{failures}} failed",
+      "jobUsage_other": "{{job}}: {{count}} requests in the last 24 hours, {{failures}} failed",
+      "termsHint": "Separate terms with commas",
+      "statusTitle": "Play extras",
+      "open": "Settings",
+      "lastHour": "Requests, last hour",
+      "last24h": "Requests, last 24 hours",
+      "enabledCount": "Extras on",
+      "pausedJob": "{{job}} paused until",
+      "error": {
+        "scopes": "Pick at least one.",
+        "terms": "Each term needs 2 to 40 characters (at most 50 terms).",
+        "bool": "On or off."
+      },
+      "job": {
+        "details": "App details",
+        "similar": "Similar apps",
+        "developer": "Developer pages",
+        "reviews": "Reviews",
+        "suggest": "Search suggestions"
+      },
+      "name": {
+        "preregistration": "Pre-registration and launches",
+        "installs": "Installs",
+        "similar": "Similar apps",
+        "developer": "Developer's games",
+        "reviews": "Reviews",
+        "suggest": "Search suggestions",
+        "business": "Business model"
+      },
+      "hint": {
+        "preregistration": "Watches games in pre-registration and finds launches. Discovered games are checked once.",
+        "installs": "Daily installs, with the precise count when Google gives one.",
+        "similar": "The apps Google lists as similar. New ones are discovered from here.",
+        "developer": "A developer's other games.",
+        "reviews": "The newest reviews in English, counted per day. No reviewer data is kept.",
+        "suggest": "Google Play's search suggestions for your terms.",
+        "business": "In-app purchase price range, ads and Play Pass."
+      },
+      "param": {
+        "periodHours": "Every (hours)",
+        "afterLaunchDays": "Keep watching after launch (days)",
+        "afterLaunchPeriodHours": "After launch, every (hours)",
+        "scopes": "Which apps",
+        "maxPages": "Pages per check",
+        "terms": "Terms",
+        "useRadarThemes": "Also the Radar themes' keywords"
+      },
+      "scope": {
+        "top25": "Top 25",
+        "top100": "Whole chart",
+        "followed": "Followed apps",
+        "newcomers": "New in the last 7 days"
+      },
+      "unit": {
+        "HOURS": "{{min}} to {{max}} hours",
+        "DAYS": "{{min}} to {{max}} days",
+        "INT": "{{min}} to {{max}}"
+      }
+    }
   }
 }

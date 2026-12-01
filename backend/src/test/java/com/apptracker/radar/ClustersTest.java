@@ -99,4 +99,31 @@ class ClustersTest {
         assertTrue(Clusters.jaroWinkler("tongits royale", "pusoy dos") < 0.9);
         assertEquals(0.0, Clusters.jaroWinkler("abc", "xyz"));
     }
+
+    // ----------------------------------------------------- Google Play (M11.1)
+
+    @Test
+    void googleSimilarLinksGroupAppsWithNothingInCommon() {
+        List<Member> apps = withCommon(List.of(
+                app(1, 10, 0, "alpha", "common"),
+                app(2, 11, 1, "bravo", "common"),
+                app(3, 12, 2, "charlie", "common")));
+        // No shared rare word, no close names: no cluster (the App Store way)...
+        assertTrue(Clusters.find(apps, Set.of(), m -> false).isEmpty());
+        // ...but Google lists 2 and 3 as similar to 1 (either direction counts).
+        Set<String> links = Set.of("2|1", "1|3");
+        assertEquals(List.of(new Cluster(1, List.of(2L, 3L), null)),
+                Clusters.find(apps, Set.of(), m -> false, (a, b) -> links.contains(a + "|" + b)));
+    }
+
+    @Test
+    void withoutLinksBothMethodsGiveTheSameClusters() {
+        List<Member> apps = withCommon(List.of(
+                app(1, 10, 0, "sakura spin", "sakura", "spin"),
+                app(2, 11, 3, "sakura rush", "sakura", "rush"),
+                app(3, 12, 2, "sakura gold", "sakura", "gold"),
+                app(4, 13, 1, "lucky star", "lucky")));
+        assertEquals(Clusters.find(apps, Set.of("sakura"), m -> false),
+                Clusters.find(apps, Set.of("sakura"), m -> false, (a, b) -> false));
+    }
 }

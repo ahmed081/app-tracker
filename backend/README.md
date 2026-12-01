@@ -99,9 +99,26 @@ The Radar of a store uses that store's charts and its own country switches; them
 
 Google Play has no lookup API: the collector stores each app page in `raw_play_details` and the backend's `PlayDetailsJob` (every minute, with `METADATA_ENABLED`) turns it into the same details versions and daily ratings as Apple's Lookup. The backend never calls Google. `PlayDetailsParser` is the only class that knows the page's shape.
 
+### Google Play extras API (`/api/play`, milestone 11.1)
+
+Google Play apps only (an Apple id is a 404). Everything is read from the daily tables that `PlayExtrasJob` (every 5 minutes, with `METADATA_ENABLED`) builds from the collector's `raw_play_extra` and from every `raw_play_details` row. The backend never calls Google.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/play/apps/{package}/installs?range=30d` | Daily installs (range lower bound and Google's precise count), `precise`, and install milestones |
+| `GET /api/play/apps/{package}/status` | Latest status (pre-registration, early access, released, Play Pass, in-app purchase range, ads), `upcomingSince`, `launchedOn`, and the events PREREGISTER_OPENED / LAUNCHED / INSTALLS_MILESTONE |
+| `GET /api/play/apps/{package}/similar` | Google's similar apps, with their best current rank |
+| `GET /api/play/apps/{package}/developer-apps` | The developer's games, with their best current rank |
+| `GET /api/play/apps/{package}/reviews?range=7d` | Daily review counts, score mix and developer replies, plus the latest texts; `language` says which sample it is |
+| `GET /api/play/upcoming?country=ph&category=` | Games in pre-registration, and games launched in the last 30 days |
+| `GET /api/play/suggest?country=ph&term=` | Search suggestions per day for a term, and the terms collected |
+| `GET` / `PUT /api/play/extras` | The extras' settings with their definitions and limits, and the request usage (last hour, last 24 h per job, failures, paused jobs). `PUT` takes a partial body; 400 with field errors (`extras.reviews.maxPages`) |
+
+The Play events are computed at read time; the event engine and chart events are unchanged. On Google Play the Radar adds four reasons from these tables: JUST_LAUNCHED, INSTALLS_GROWING, SIMILAR_TO_HITS, REVIEWS_SURGE; Google's similar-app links also join Radar clusters. App Store results are unchanged.
+
 ### Access
 
-`/api/manage/**` and `/api/admin/**` need the header `X-Admin-Key: <ADMIN_KEY>` when `ADMIN_KEY` is set. So do writes to `/api/watch/**`, `/api/radar/**` (and, later, `/api/alerts/**`); their `GET`s stay open. **With no `ADMIN_KEY` they are open** to anyone who can reach the API: set it before the server is public. Responses carry an `ETag`, so repeated requests between readings get `304 Not Modified`.
+`/api/manage/**` and `/api/admin/**` need the header `X-Admin-Key: <ADMIN_KEY>` when `ADMIN_KEY` is set. So do writes to `/api/watch/**`, `/api/radar/**`, `/api/play/**` (and, later, `/api/alerts/**`); their `GET`s stay open. **With no `ADMIN_KEY` they are open** to anyone who can reach the API: set it before the server is public. Responses carry an `ETag`, so repeated requests between readings get `304 Not Modified`.
 
 Event importance: 3 high (#1, Top 10/Top 5 crossings), 2 medium (entries, exits, big moves, rising), 1 low (ordinary moves, new best rank), 0 none (first observed).
 
@@ -130,6 +147,6 @@ The backend runs as `app_backend`: it reads everything and writes only its own t
 mvn verify
 ```
 
-Unit tests cover the event engine (baseline, the functional spec's worked example, #12 → #1, new entry vs re-entry, exits with and without a new rank, gaps, rising, new best, tier intervals), the Lookup parser, the Google Play details parser (and that Apple's content hashes are unchanged), the store helpers, the API helpers, and the editable event rules (validation, defaults, merging a saved row).
+Unit tests cover the event engine (baseline, the functional spec's worked example, #12 → #1, new entry vs re-entry, exits with and without a new rank, gaps, rising, new best, tier intervals), the Lookup parser, the Google Play details parser (and that Apple's content hashes are unchanged), the store helpers, the API helpers, and the editable event rules (validation, defaults, merging a saved row), and the Google Play extras (parsers, the Play events, settings validation, pauses, the four Play Radar reasons and that App Store Radar results are unchanged).
 
 The migration tests (`*MigrationTest`) run only with `TEST_JDBC_URL` set (e.g. `jdbc:postgresql://localhost:5432/apptracker_test?user=...&password=...`) on a database with every script applied, `collector/db/play.sql` included; they roll back.

@@ -107,8 +107,19 @@ public class MetadataRepository {
                             ORDER BY first_seen_at DESC, id DESC LIMIT 1)
                   AND content_hash = :hash
                 """, key);
-        if (extended > 0) return;
+        if (extended == 0) insertVersion(key, d);
+        // Play only (M11.1): the latest version row carries the latest precise installs. Never runs for Apple.
+        if (d.installsMax() != null) {
+            jdbc.update("""
+                    UPDATE app_metadata_version SET installs_max = :max
+                    WHERE id = (SELECT id FROM app_metadata_version
+                                WHERE app_id = :app AND country_code = :country
+                                ORDER BY first_seen_at DESC, id DESC LIMIT 1)
+                    """, new MapSqlParameterSource("max", d.installsMax()).addValue("app", appId).addValue("country", countryCode));
+        }
+    }
 
+    private void insertVersion(MapSqlParameterSource key, AppDetails d) {
         jdbc.update("""
                 INSERT INTO app_metadata_version
                     (app_id, country_code, name, developer_name, seller_name, apple_developer_id, description,

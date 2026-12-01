@@ -2,6 +2,7 @@ package com.apptracker.metadata;
 
 import com.apptracker.config.AppProperties;
 import com.apptracker.metadata.MetadataRepository.PlayRaw;
+import com.apptracker.play.PlayExtrasJob;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -30,9 +31,12 @@ public class PlayDetailsJob {
     private final TransactionTemplate tx;
     private final Clock clock;
     private final boolean enabled;
+    private final PlayExtrasJob extras;
 
-    public PlayDetailsJob(MetadataRepository repo, TransactionTemplate tx, AppProperties props, Clock clock) {
+    public PlayDetailsJob(MetadataRepository repo, TransactionTemplate tx, AppProperties props, Clock clock,
+                          PlayExtrasJob extras) {
         this.repo = repo;
+        this.extras = extras;
         this.tx = tx;
         this.clock = clock;
         this.enabled = props.metadata().enabled();
@@ -91,6 +95,8 @@ public class PlayDetailsJob {
                 // The day of the ratings is the day the collector read them.
                 repo.saveVersion(raw.appId(), raw.countryCode(), d, raw.collectedAt());
                 repo.saveRating(raw.appId(), raw.countryCode(), d, raw.collectedAt());
+                // M11.1: daily status (pre-registration, business model) and installs.
+                extras.saveDetails(raw.appId(), raw.countryCode(), raw.collectedAt(), raw.body());
             }
             repo.recordCheck(raw.appId(), raw.countryCode(), s, raw.collectedAt());
             repo.markPlayDetailsProcessed(raw.id(), clock.instant());

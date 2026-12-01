@@ -1,7 +1,8 @@
 // Development-only fake API: serves recorded responses from mock/fixtures in the
 // exact shapes of the backend, so the UI can be built and reviewed without it.
 // The Settings API (/api/manage), the watchlist (/api/watch) and the Radar
-// (/api/radar) are in-memory fakes (mock-manage-api.ts, mock-watch-api.ts, mock-radar-api.ts).
+// (/api/radar) are in-memory fakes (mock-manage-api.ts, mock-watch-api.ts, mock-radar-api.ts), and so are
+// the Google Play extras (/api/play, mock-play-api.ts).
 // The Google Play part mirrors the App Store fixtures (mock-stores.ts).
 import type { Plugin } from 'vite';
 import type { IncomingMessage } from 'node:http';
@@ -11,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { handleManage } from './mock-manage-api.ts';
 import { handleWatch } from './mock-watch-api.ts';
 import { handleRadar } from './mock-radar-api.ts';
+import { handlePlay } from './mock-play-api.ts';
 import { asStore, requestStore, toAppleRequest, type Store } from './mock-stores.ts';
 
 const ROOT = fileURLToPath(new URL('./fixtures', import.meta.url));
@@ -35,6 +37,7 @@ function handle(url: URL, method = 'GET', requestBody: Json = {}): { status: num
   const store = requestStore(path, url.searchParams, requestBody);
   // Settings are kept per store natively; everything else reads the Apple fixtures.
   if (path.startsWith('/api/manage/')) return handleManage(path, method, requestBody, chartsOf, store);
+  if (path.startsWith('/api/play/')) return handlePlay(path, method, requestBody, url.searchParams, load);
   // (Harmless for App Store requests: it only maps storeAppId to appleAppId there.)
   const { path: p, qs, body } = toAppleRequest(path, url.searchParams, requestBody);
   const answer = handleApple(p, qs, method, body, store);
