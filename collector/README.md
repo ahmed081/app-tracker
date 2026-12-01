@@ -59,6 +59,7 @@ Other commands:
 npm run collect                    # one collection pass now
 npm run collect -- --store play    # one pass, Google Play charts only (or --store apple)
 node src/cli.js play:check ph GAME_CASINO TOP_FREE   # canary: fetch one Play chart, print it, write nothing
+node src/cli.js play:check ph GAME_CASINO TOP_FREE --details --save play-check   # M11.1: also app() on the top 5, similar(), developer(), reviews(), suggest(); --app a,b adds apps, --term sets the suggest term. --save writes the raw responses to the git-ignored play-check/ (they contain personal data) and compares installs with the previous save
 npm run sync-charts                # apply configuration changes now
 npm run ingest                     # (re)process unprocessed raw readings
 node src/cli.js import feed.json ph:7006:TOP_FREE 2026-10-19T10:00:00Z   # import a saved response

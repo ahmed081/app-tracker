@@ -19,3 +19,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# play:check --details --save output (raw Google Play responses with personal data; never commit)
+collector/play-check/

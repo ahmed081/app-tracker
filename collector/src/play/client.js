@@ -79,5 +79,32 @@ export function createPlayClient({
     }));
   }
 
-  return { list, details };
+  const headers = () => ({ headers: { 'User-Agent': userAgent } });
+  // reviews() and suggest() POST a form, like list(): keep their Content-Type.
+  const postHeaders = () => ({ headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'User-Agent': userAgent } });
+
+  /** Google's "similar apps" for one app (M11.1, extra 3). */
+  function similar({ appId, countryCode }) {
+    return call(() => lib.similar({ appId, country: countryCode, lang, requestOptions: headers() }));
+  }
+
+  /** A developer's catalogue (M11.1, extra 4). `devId` comes from app().developerId. */
+  function developer({ devId, countryCode, num = 60 }) {
+    return call(() => lib.developer({ devId, country: countryCode, lang, num, requestOptions: headers() }));
+  }
+
+  /** One page of reviews, newest first (M11.1, extra 5). */
+  function reviews({ appId, countryCode, num = 100, nextPaginationToken = null }) {
+    return call(() => lib.reviews({
+      appId, country: countryCode, lang, num, paginate: true, nextPaginationToken,
+      sort: lib.sort?.NEWEST ?? 2, requestOptions: postHeaders(),
+    }));
+  }
+
+  /** Search suggestions for a term (M11.1, extra 6). */
+  function suggest({ term, countryCode }) {
+    return call(() => lib.suggest({ term, country: countryCode, lang, requestOptions: postHeaders() }));
+  }
+
+  return { list, details, similar, developer, reviews, suggest };
 }

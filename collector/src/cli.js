@@ -12,6 +12,7 @@ import { syncCharts } from './charts.js';
 import { collectDue, importFile } from './collect.js';
 import { ingestPending, parseBody, validate } from './ingest.js';
 import { createPlayClient, describeList } from './play/client.js';
+import { playDetailsCheck } from './play/check.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const log = (msg) => console.log(`${new Date().toISOString()} ${msg}`);
@@ -34,15 +35,32 @@ function storeOption(args) {
   return store;
 }
 
+/** Removes "--name value" (or a bare "--name" flag) from args; returns the value, true, or null. */
+function takeOption(args, name, { flag = false } = {}) {
+  const i = args.indexOf(name);
+  if (i === -1) return null;
+  const value = flag ? true : args[i + 1];
+  args.splice(i, flag ? 1 : 2);
+  return value;
+}
+
 /**
- * Canary: fetch one Play chart and print what came back. Writes nothing and
- * needs no database. play:check [country] [category] [chartType]
+ * Canary: fetch one Play chart and print what came back. Writes nothing to the
+ * database and needs none. play:check [country] [category] [chartType]
+ * --details runs the M11.1 extra calls too (--app id1,id2 adds apps to app(),
+ * --term sets the suggest() term, --save <dir> writes the responses to files).
  */
-async function playCheck([countryCode = 'ph', category = 'GAME_CASINO', chartType = 'TOP_FREE']) {
+async function playCheck(args) {
+  const details = takeOption(args, '--details', { flag: true });
+  const extraApps = (takeOption(args, '--app') ?? '').split(',').filter(Boolean);
+  const term = takeOption(args, '--term') ?? 'tongits';
+  const saveDir = takeOption(args, '--save');
+  const [countryCode = 'ph', category = 'GAME_CASINO', chartType = 'TOP_FREE'] = args;
+  const client = createPlayClient({ minIntervalMs: details ? 1000 : 0, jitterMaxMs: 0 });
   const request = { countryCode: countryCode.toLowerCase(), category: category.toUpperCase(), chartType: chartType.toUpperCase(), depth: 200 };
   const { url } = describeList(request);
   const started = Date.now();
-  const response = await createPlayClient({ minIntervalMs: 0, jitterMaxMs: 0 }).list(request);
+  const response = await client.list(request);
   const ms = Date.now() - started;
   if (!response.ok) {
     log(`play:check ${url} FAILED in ${ms} ms: ${response.error}`);
@@ -57,6 +75,9 @@ async function playCheck([countryCode = 'ph', category = 'GAME_CASINO', chartTyp
     console.log(`  #${e.rank} ${e.name} (${e.storeAppId}) by ${e.developer?.name ?? '?'}`);
   }
   if (verdict.status !== 'VALID') process.exitCode = 1;
+  if (details) {
+    await playDetailsCheck({ client, entries: parsed.entries, countryCode: request.countryCode, extraApps, term, saveDir, log });
+  }
 }
 
 async function runForever(http) {
@@ -123,7 +144,7 @@ async function main() {
     case 'collect':          // one pass now, without jitter: collect [--store apple|play]
       await collectDue({ http, store: storeOption(args), jitter: false, log });
       break;
-    case 'play:check':       // play:check [country] [category] [chartType]; writes nothing
+    case 'play:check':       // play:check [country] [category] [chartType] [--details [--app a,b] [--term t] [--save dir]]; writes nothing
       await playCheck(args);
       break;
     case 'ingest':           // (re)process every unprocessed raw reading
