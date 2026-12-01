@@ -13,6 +13,7 @@ import { useStore } from '@/features/store/useStore';
 import { useFormat } from '@/i18n/format';
 import { BumpChart } from '@/components/charts/BumpChart';
 import { DeveloperSummary, GamesTable, SortControl } from '@/components/play/DeveloperGames';
+import { FollowButton } from '@/components/app/FollowButton';
 import { Panel } from '@/components/ui/Panel';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { EmptyState, ErrorState, Skeleton, SkeletonRows } from '@/components/ui/States';
@@ -45,7 +46,10 @@ function Developer() {
     <div className="space-y-6">
       <header className="space-y-1.5">
         <p className="text-[12.5px] font-medium uppercase tracking-wide text-ink-3">{t('playPage.developer.page')}</p>
-        <h1 dir="auto" className="text-[24px] font-semibold leading-tight tracking-tight text-ink">{d.developer}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 dir="auto" className="text-[24px] font-semibold leading-tight tracking-tight text-ink">{d.developer}</h1>
+          <FollowButton variant="label" target={{ kind: 'DEVELOPER', developerId: d.developer, store: 'play' }} name={d.developer} />
+        </div>
         <DeveloperSummary data={d} />
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-2">
           {d.firstSeenAt && <span>{t('playPage.developer.trackedSince', { date: f.date(d.firstSeenAt) })}</span>}

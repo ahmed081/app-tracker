@@ -1,12 +1,12 @@
 package com.apptracker.api;
 
 /** One readable sentence per event, e.g. "Tongits Go entered the Top 10 (#12 → #8)". */
-final class EventText {
+public final class EventText {
 
     private EventText() {
     }
 
-    static String describe(String type, Integer tier, Integer prev, Integer cur, String app) {
+    public static String describe(String type, Integer tier, Integer prev, Integer cur, String app) {
         String name = app == null || app.isBlank() ? "An app" : app;
         String move = (prev != null ? "#" + prev : "unranked") + " → " + (cur != null ? "#" + cur : "out of the chart");
         return switch (type) {

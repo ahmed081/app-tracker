@@ -17,14 +17,18 @@ public final class WatchModel {
 
     public static final String APP = "APP";
     public static final String CHART = "CHART";
+    public static final String DEVELOPER = "DEVELOPER";
 
     /**
-     * @param kind       APP or CHART
+     * @param kind       APP, CHART or DEVELOPER
      * @param appleAppId the followed Apple app (APP only; null for a Google Play app)
      * @param chartKey   the chart, e.g. "ph/7006/top-free"; null for an app followed in all its charts
      * @param rule       the alert rule of an app watch; null for a chart watch (fixed big moments)
      * @param store      "apple" or "play": the app's or chart's store (Milestone 11)
      * @param storeAppId the followed app in its store: Apple App ID or Play package name (APP only)
+     * @param developerId the followed developer's id in its store (DEVELOPER only): Apple's developer id,
+     *                    or the developer's name on Google Play
+     * @param developer   the followed developer's name (DEVELOPER only)
      */
     public record Watch(
             long id,
@@ -36,14 +40,22 @@ public final class WatchModel {
             Instant createdAt,
             Instant updatedAt,
             String store,
-            String storeAppId) {
+            String storeAppId,
+            String developerId,
+            String developer) {
     }
 
     /**
-     * Follow an app (in one chart, or in all charts when chartKey is null) or a chart.
-     * The app is given by appleAppId (older clients) or storeAppId (either store's id).
+     * Follow an app (in one chart, or in all charts when chartKey is null), a chart or a developer.
+     * The app is given by appleAppId (older clients) or storeAppId (either store's id). A developer
+     * by developerId (its store id, its name, or on Google Play Google's developer id) and store.
      */
-    public record FollowRequest(String kind, String appleAppId, String chartKey, String storeAppId) {
+    public record FollowRequest(String kind, String appleAppId, String chartKey, String storeAppId,
+                                String developerId, String store) {
+
+        public FollowRequest(String kind, String appleAppId, String chartKey, String storeAppId) {
+            this(kind, appleAppId, chartKey, storeAppId, null, null);
+        }
 
         /** The app id given, whichever field holds it. */
         public String appId() {
@@ -86,6 +98,23 @@ public final class WatchModel {
     public record WatchedChart(long watchId, Chart chart, NumberOne numberOne, EventRow lastKeyMove) {
     }
 
-    public record WatchlistResponse(String window, Instant asOf, List<WatchedApp> apps, List<WatchedChart> charts) {
+    /** Where a developer's best app ranks now. */
+    public record BestRank(String chart, int rank, AppCard app) {
+    }
+
+    /** The developer's most recent app in the tracker (first seen in a chart or its catalogue). */
+    public record NewestApp(AppCard app, Instant firstSeenAt) {
+    }
+
+    /**
+     * A followed developer: number of games, how many rank now, the best current rank
+     * and the newest app.
+     */
+    public record WatchedDeveloper(long watchId, String developerId, String developer, String store, int games,
+                                   int inCharts, BestRank best, NewestApp newest) {
+    }
+
+    public record WatchlistResponse(String window, Instant asOf, List<WatchedApp> apps, List<WatchedChart> charts,
+                                    List<WatchedDeveloper> developers) {
     }
 }

@@ -25,7 +25,7 @@ import java.util.Optional;
 public class WatchRepository {
 
     /** A watch plus the internal ids the queries need. */
-    public record WatchRow(Watch watch, Long appId, Long chartId) {
+    public record WatchRow(Watch watch, Long appId, Long chartId, Long developerId) {
     }
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -37,10 +37,12 @@ public class WatchRepository {
     private static final String WATCH_SQL = """
             SELECT w.id, w.kind, w.app_id, w.chart_id, a.apple_app_id, vc.chart_key, w.active, w.created_at, w.updated_at,
                    r.watch_id AS rule_watch_id, r.preset, r.event_types, r.min_places, r.tiers,
-                   COALESCE(a.store, vc.store) AS store, a.store_app_id
+                   COALESCE(a.store, vc.store, d.store) AS store, a.store_app_id,
+                   w.developer_id, d.store_developer_id, d.name AS developer_name
             FROM watch w
             LEFT JOIN app a ON a.id = w.app_id
             LEFT JOIN v_chart vc ON vc.id = w.chart_id
+            LEFT JOIN developer d ON d.id = w.developer_id
             LEFT JOIN alert_rule r ON r.watch_id = w.id
             WHERE w.user_id IS NULL
             """;
@@ -66,9 +68,12 @@ public class WatchRepository {
                 instant(rs, "created_at"),
                 instant(rs, "updated_at"),
                 rs.getString("store"),
-                rs.getString("store_app_id")),
+                rs.getString("store_app_id"),
+                rs.getString("store_developer_id"),
+                rs.getString("developer_name")),
                 (Long) rs.getObject("app_id"),
-                (Long) rs.getObject("chart_id"));
+                (Long) rs.getObject("chart_id"),
+                (Long) rs.getObject("developer_id"));
     }
 
     /**
@@ -77,7 +82,7 @@ public class WatchRepository {
      */
     public List<WatchRow> watches(boolean activeOnly, String store) {
         return jdbc.query(WATCH_SQL + (activeOnly ? " AND w.active" : "")
-                        + " AND COALESCE(a.store, vc.store) = :store ORDER BY w.created_at, w.id",
+                        + " AND COALESCE(a.store, vc.store, d.store) = :store ORDER BY w.created_at, w.id",
                 Map.of("store", store), (rs, i) -> mapWatch(rs));
     }
 
@@ -86,12 +91,14 @@ public class WatchRepository {
     }
 
     /** Follows, or switches an existing watch of the same target back on (keeping its rule). Returns the id. */
-    public long follow(String kind, Long appId, Long chartId) {
+    public long follow(String kind, Long appId, Long chartId, Long developerId) {
         long id = jdbc.queryForObject("""
-                INSERT INTO watch (kind, app_id, chart_id) VALUES (:kind, CAST(:app AS bigint), CAST(:chart AS bigint))
+                INSERT INTO watch (kind, app_id, chart_id, developer_id)
+                VALUES (:kind, CAST(:app AS bigint), CAST(:chart AS bigint), CAST(:dev AS bigint))
                 ON CONFLICT ON CONSTRAINT watch_unique DO UPDATE SET active = true, updated_at = now()
                 RETURNING id
-                """, new MapSqlParameterSource("kind", kind).addValue("app", appId).addValue("chart", chartId), Long.class);
+                """, new MapSqlParameterSource("kind", kind).addValue("app", appId).addValue("chart", chartId)
+                .addValue("dev", developerId), Long.class);
         if (WatchModel.APP.equals(kind)) {
             jdbc.update("INSERT INTO alert_rule (watch_id) VALUES (:id) ON CONFLICT (watch_id) DO NOTHING", Map.of("id", id));
         }
@@ -126,6 +133,48 @@ public class WatchRepository {
         if (store == null) return Optional.empty();
         return jdbc.query("SELECT id FROM app WHERE store = :store AND store_app_id = :id",
                 Map.of("store", store, "id", storeAppId), (rs, i) -> rs.getLong("id")).stream().findFirst();
+    }
+
+    /**
+     * A developer of one store by its store id or its name; on Google Play also by Google's
+     * developer id (as in the app details), through one of its apps.
+     */
+    public Optional<Long> developerId(String store, String developer) {
+        Optional<Long> direct = jdbc.query("""
+                SELECT id FROM developer WHERE store = :store AND (store_developer_id = :dev OR name = :dev)
+                ORDER BY (store_developer_id = :dev) DESC, id LIMIT 1
+                """, Map.of("store", store, "dev", developer), (rs, i) -> rs.getLong(1)).stream().findFirst();
+        if (direct.isPresent() || !Stores.PLAY.equals(store)) return direct;
+        return jdbc.query("""
+                SELECT a.developer_id FROM raw_play_details r JOIN app a ON a.id = r.app_id
+                WHERE r.error IS NULL AND a.developer_id IS NOT NULL AND (r.body::jsonb ->> 'developerId') = :dev
+                ORDER BY r.collected_at DESC LIMIT 1
+                """, Map.of("dev", developer), (rs, i) -> rs.getLong(1)).stream().findFirst();
+    }
+
+    /** What a developer card shows. bestChart/bestApp null when none of its apps ranks now. */
+    public record DeveloperStats(int games, int inCharts, String bestChart, Integer bestRank, Long bestApp,
+                                 Long newestApp, Instant newestSeenAt) {
+    }
+
+    public DeveloperStats developerStats(long developerId) {
+        return jdbc.queryForObject("""
+                SELECT (SELECT count(*) FROM app WHERE developer_id = :dev) AS games,
+                       (SELECT count(DISTINCT st.app_id) FROM app_chart_state st JOIN app a ON a.id = st.app_id
+                        WHERE a.developer_id = :dev AND st.current_rank IS NOT NULL) AS in_charts,
+                       b.chart_key, b.current_rank, b.app_id AS best_app, n.id AS newest_app, n.first_seen_at
+                FROM (SELECT 1) one
+                LEFT JOIN LATERAL (
+                    SELECT vc.chart_key, st.current_rank, st.app_id FROM app_chart_state st
+                    JOIN app a ON a.id = st.app_id JOIN v_chart vc ON vc.id = st.chart_id
+                    WHERE a.developer_id = :dev AND st.current_rank IS NOT NULL
+                    ORDER BY st.current_rank, vc.chart_key LIMIT 1) b ON true
+                LEFT JOIN LATERAL (
+                    SELECT id, first_seen_at FROM app WHERE developer_id = :dev
+                    ORDER BY first_seen_at DESC, id DESC LIMIT 1) n ON true
+                """, Map.of("dev", developerId), (rs, i) -> new DeveloperStats(rs.getInt("games"), rs.getInt("in_charts"),
+                rs.getString("chart_key"), (Integer) rs.getObject("current_rank"), (Long) rs.getObject("best_app"),
+                (Long) rs.getObject("newest_app"), instant(rs, "first_seen_at")));
     }
 
     /** Keys of the charts the app ranks in now, best rank first. */

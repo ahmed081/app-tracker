@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Star } from 'lucide-react';
 import type { Chart, EventRow } from '@/api/types';
-import type { WatchedApp, WatchedChart } from '@/api/watchTypes';
+import type { WatchedApp, WatchedChart, WatchedDeveloper } from '@/api/watchTypes';
+import { RuleButton } from '@/components/alerts/RuleEditor';
 import { parseChartKey } from '@/domain/charts';
 import { eventMessage } from '@/domain/events';
 import { filterWatchlist, lineTarget, watchlistCharts } from '@/domain/watch';
@@ -20,6 +21,7 @@ import { Select } from '@/components/ui/Select';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/States';
 import { cn } from '@/components/ui/cn';
 import { usePartPreferences, useStorePaths } from '@/features/store/useStore';
+import type { Store } from '@/domain/stores';
 
 
 /** Everything followed: apps (a line per chart) and charts (their #1 and latest big moment). */
@@ -36,7 +38,7 @@ export function WatchlistPage() {
   const keys = data ? watchlistCharts(data) : [];
   const filter = keys.includes(chartFilter) ? chartFilter : 'all';
   const shown = data ? filterWatchlist(data, filter) : undefined;
-  const empty = data !== undefined && data.apps.length === 0 && data.charts.length === 0;
+  const empty = data !== undefined && data.apps.length === 0 && data.charts.length === 0 && (data.developers ?? []).length === 0;
 
   return (
     <div className="space-y-6">
@@ -69,13 +71,21 @@ export function WatchlistPage() {
                   bodyClassName="px-0 pb-2">
                   {shown!.apps.length === 0
                     ? <div className="px-5"><EmptyState>{t('watchlist.noApps')}</EmptyState></div>
-                    : <AppLines lines={shown!.apps} chartLabel={chartLabel} windowLabel={t(`window.short.${timeWindow}`)} />}
+                    : <AppLines lines={shown!.apps} chartLabel={chartLabel} windowLabel={t(`window.short.${timeWindow}`)} store={store} />}
                 </Panel>
                 {shown!.charts.length > 0 && (
                   <section aria-labelledby="watched-charts" className="space-y-3">
                     <h2 id="watched-charts" className="text-[15px] font-semibold text-ink">{t('watchlist.chartsTitle')}</h2>
                     <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                       {shown!.charts.map((c) => <ChartCard key={c.watchId} card={c} label={chartLabel(c.chart.key)} />)}
+                    </ul>
+                  </section>
+                )}
+                {filter === 'all' && (data!.developers ?? []).length > 0 && (
+                  <section aria-labelledby="watched-developers" className="space-y-3">
+                    <h2 id="watched-developers" className="text-[15px] font-semibold text-ink">{t('watchlist.developersTitle')}</h2>
+                    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                      {data!.developers.map((d) => <DeveloperCard key={d.watchId} card={d} label={chartLabel} />)}
                     </ul>
                   </section>
                 )}
@@ -114,7 +124,9 @@ function EmptyWatchlist({ chartKey }: { chartKey: string | null }) {
   );
 }
 
-function AppLines({ lines, chartLabel, windowLabel }: { lines: WatchedApp[]; chartLabel: (key: string) => string; windowLabel: string }) {
+function AppLines({ lines, chartLabel, windowLabel, store }: {
+  lines: WatchedApp[]; chartLabel: (key: string) => string; windowLabel: string; store: Store;
+}) {
   const { t } = useTranslation();
   const f = useFormat();
   const th = 'px-3 py-2 text-start text-[12px] font-medium text-ink-3';
@@ -157,9 +169,7 @@ function AppLines({ lines, chartLabel, windowLabel }: { lines: WatchedApp[]; cha
                   {l.lastEvent ? <EventLine event={l.lastEvent} showApp={false} /> : <span className="text-ink-3">{t('watchlist.noEvent')}</span>}
                 </td>
                 <td className="px-3 align-middle">
-                  <span className="inline-flex rounded border border-line px-1.5 py-0.5 text-[12px] text-ink-2">
-                    {t(`watchlist.preset.${l.rule.preset}`)}
-                  </span>
+                  <RuleButton watchId={l.watchId} rule={l.rule} store={store} name={l.app?.name ?? ''} />
                   {l.allCharts && <span className="mt-0.5 block text-[11.5px] text-ink-3">{t('watchlist.scopeAll')}</span>}
                 </td>
                 <td className="pe-4 align-middle">
@@ -211,6 +221,50 @@ function ChartCard({ card, label }: { card: WatchedChart; label: string }) {
         <div className="mt-1">
           {card.lastKeyMove ? <EventLine event={card.lastKeyMove} showApp /> : <span className="text-ink-3">{t('watchlist.noKeyMove')}</span>}
         </div>
+      </div>
+    </li>
+  );
+}
+
+/** A followed developer: games, how many rank now, the best rank, the newest app. */
+function DeveloperCard({ card, label }: { card: WatchedDeveloper; label: (key: string) => string }) {
+  const paths = useStorePaths();
+  const { t } = useTranslation();
+  const f = useFormat();
+  const name = <span dir="auto">{card.developer}</span>;
+  return (
+    <li className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[12px] text-ink-3">{t('watchlist.developer')}</p>
+          {card.store === 'play'
+            ? <Link to={paths.developer(card.developerId)} className="text-[14px] font-semibold text-ink hover:text-felt hover:underline">{name}</Link>
+            : <p className="text-[14px] font-semibold text-ink">{name}</p>}
+          <p className="text-[12.5px] text-ink-2">
+            {t('playPage.developer.games', { count: card.games })} · {t('playPage.developer.inCharts', { count: card.inCharts })}
+          </p>
+        </div>
+        <FollowButton target={{ kind: 'DEVELOPER', developerId: card.developerId, store: card.store }} name={card.developer}
+          className="-me-1.5 -mt-1" />
+      </div>
+      <div>
+        <p className="text-[12px] text-ink-3">{t('watchlist.bestRank')}</p>
+        {card.best ? (
+          <div className="mt-1 flex items-center gap-2">
+            <span className="tnum text-[15px] font-semibold text-ink">{f.rank(card.best.rank)}</span>
+            <AppLabel app={card.best.app} chartKey={card.best.chart} size={28} showDeveloper={false} className="min-w-0 flex-1" />
+          </div>
+        ) : <p className="mt-1 text-[13px] text-ink-3">{t('watchlist.notRanked')}</p>}
+        {card.best && <p className="mt-0.5 text-[12px] text-ink-3">{label(card.best.chart)}</p>}
+      </div>
+      <div className="border-t border-line pt-3">
+        <p className="text-[12px] text-ink-3">{t('watchlist.newestApp')}</p>
+        {card.newest?.app ? (
+          <div className="mt-1 flex items-center gap-2">
+            <AppLabel app={card.newest.app} size={28} showDeveloper={false} className="min-w-0 flex-1" />
+            {card.newest.firstSeenAt && <span className="shrink-0 text-[12px] text-ink-3">{f.relative(card.newest.firstSeenAt)}</span>}
+          </div>
+        ) : <p className="mt-1 text-[13px] text-ink-3">{t('state.noData')}</p>}
       </div>
     </li>
   );

@@ -76,10 +76,21 @@ One shared watchlist, stored on the server. An app is followed in one chart, or 
 
 | Endpoint | Does |
 |---|---|
-| `GET /api/watch?window=24h&store=apple` | Followed apps, one line per chart (current rank, change over the window, 7-day trend, last important event, alert rule), and followed charts (current #1 and since when, latest big moment) |
+| `GET /api/watch?window=24h&store=apple` | Followed apps, one line per chart (current rank, change over the window, 7-day trend, last important event, alert rule), followed charts (current #1 and since when, latest big moment) and followed developers (games, how many rank now, best rank, newest app) |
 | `GET /api/watch/status?storeAppId=&chartKey=&store=` | Active watches of one store, optionally only those covering an app and/or a chart (for Follow buttons); `appleAppId=` still works |
-| `POST /api/watch` | Follow `{kind: "APP", storeAppId (or appleAppId), chartKey?}` or `{kind: "CHART", chartKey}`; an app is followed only in its own store's charts (400 otherwise); returns the watch with `store` and `storeAppId` |
+| `POST /api/watch` | Follow `{kind: "APP", storeAppId (or appleAppId), chartKey?}`, `{kind: "CHART", chartKey}` or `{kind: "DEVELOPER", developerId, store}` (Apple's developer id, or the developer's name or Google id on Google Play); an app is followed only in its own store's charts (400 otherwise); returns the watch with `store` and `storeAppId` |
 | `PUT /api/watch/{id}` | `{active?, rule?: {preset, eventTypes?, minPlaces?, tiers?}}`: unfollow, or change an app watch's alert rule (presets IMPORTANT, ALL, CUSTOM); 400 with `{"errors": {field: message}}` |
+
+### Alerts API (`/api/alerts`)
+
+Alerts are computed at read time (package `watch`: `AlertMatcher` is pure and unit-tested; `AlertRepository`, `AlertService`, `AlertController`): the chart events, version changes (`NEW_VERSION`), Google Play app events (`LAUNCHED`, `PREREGISTER_OPENED`, `INSTALLS_MILESTONE`, Play apps only) and developers' new apps (`DEV_NEW_APP`, after the chart's 48-hour warm-up) that match an active watch's rule. Gap events are left out; an event matched by several watches is shown once (the most permissive watch); the same watch, app, chart and type is shown at most once per 3 hours. A developer watch alerts on new apps, an app entering the highest configured tier (`DEV_TOP_ENTRY`) and Play launches. Each store has its own "last seen".
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/alerts?store=&window=7d&chart=&type=&app=&developer=&before=&limit=50` | `{store, window, seenAt, alerts[], next}`, newest first; each alert is an `EventRow` (chart null for app-level alerts) with `watchId`, `watchKind`, `developer`, `isNew`, `from`/`to` (versions, installs); `before` = the previous page's `next`; window at most 90 days |
+| `GET /api/alerts/count?store=` | `{store, unread, seenAt}`: alerts since "last seen" (at most 30 days back), or the last 7 days when never seen |
+| `POST /api/alerts/seen` | `{store}`: sets "last seen" to now |
+| `GET /api/alerts/preview?watchId=&preset=&eventTypes=a,b&minPlaces=&tiers=5,10` | A draft rule of an app watch over the last 7 days: `{count, examples[3]}`; 400 on an invalid rule |
 
 ### Radar API (`/api/radar`)
 
@@ -125,7 +136,7 @@ The Play events are computed at read time; the event engine and chart events are
 
 ### Access
 
-`/api/manage/**` and `/api/admin/**` need the header `X-Admin-Key: <ADMIN_KEY>` when `ADMIN_KEY` is set. So do writes to `/api/watch/**`, `/api/radar/**`, `/api/play/**` (and, later, `/api/alerts/**`); their `GET`s stay open. **With no `ADMIN_KEY` they are open** to anyone who can reach the API: set it before the server is public. Responses carry an `ETag`, so repeated requests between readings get `304 Not Modified`.
+`/api/manage/**` and `/api/admin/**` need the header `X-Admin-Key: <ADMIN_KEY>` when `ADMIN_KEY` is set. So do writes to `/api/watch/**`, `/api/radar/**`, `/api/play/**` `/api/alerts/**`; their `GET`s stay open. **With no `ADMIN_KEY` they are open** to anyone who can reach the API: set it before the server is public. Responses carry an `ETag`, so repeated requests between readings get `304 Not Modified`.
 
 Event importance: 3 high (#1, Top 10/Top 5 crossings), 2 medium (entries, exits, big moves, rising), 1 low (ordinary moves, new best rank), 0 none (first observed).
 

@@ -65,6 +65,7 @@ export function storePaths(store: Store) {
     app: (id: string, chartKey?: string | null) =>
       p(`/apps/${encodeURIComponent(id)}${chartKey ? `?chart=${encodeURIComponent(chartKey)}` : ''}`),
     watchlist: p('/watchlist'),
+    alerts: p('/alerts'),
     radar: p('/radar'),
     /** Google Play only (Milestone 11.1). */
     upcoming: p('/upcoming'),

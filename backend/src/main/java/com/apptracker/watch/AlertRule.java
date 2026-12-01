@@ -29,12 +29,38 @@ public record AlertRule(String preset, List<String> eventTypes, Integer minPlace
             "MOVED_UP", "MOVED_DOWN");
     public static final int DEFAULT_MIN_PLACES = 10;
 
+    /**
+     * Google Play only (M9 §0 item 4): app events derived from Play's status and installs.
+     * Added to ALL and to CUSTOM's choices for Google Play apps only; never matched for App Store apps.
+     * (Editors' Choice is not in Google Play's data: there is no event for it.)
+     */
+    public static final List<String> PLAY_TYPES = List.of("LAUNCHED", "PREREGISTER_OPENED", "INSTALLS_MILESTONE");
+
+    /** The ALL preset's types for an app of this store. */
+    public static List<String> allTypes(String store) {
+        return "play".equals(store) ? concat(ALL_TYPES, PLAY_TYPES) : ALL_TYPES;
+    }
+
+    /** What CUSTOM can pick from for an app of this store. */
+    public static List<String> customChoices(String store) {
+        return "play".equals(store) ? concat(CUSTOM_CHOICES, PLAY_TYPES) : CUSTOM_CHOICES;
+    }
+
+    private static List<String> concat(List<String> a, List<String> b) {
+        return java.util.stream.Stream.concat(a.stream(), b.stream()).toList();
+    }
+
     public static AlertRule important() {
         return new AlertRule(IMPORTANT, null, null, null);
     }
 
-    /** Problems per field, empty when valid. Same limits as the database CHECKs. */
+    /** Problems per field, empty when valid (an App Store app's rule). */
     public Map<String, String> validate(List<Integer> configuredTiers) {
+        return validate(configuredTiers, "apple");
+    }
+
+    /** Problems per field, empty when valid. Same limits as the database CHECKs; Play types only for Play apps. */
+    public Map<String, String> validate(List<Integer> configuredTiers, String store) {
         Map<String, String> errors = new LinkedHashMap<>();
         if (preset == null || !PRESETS.contains(preset)) {
             errors.put("preset", "One of " + PRESETS);
@@ -43,8 +69,8 @@ public record AlertRule(String preset, List<String> eventTypes, Integer minPlace
         if (!CUSTOM.equals(preset)) return errors;
         if (eventTypes == null || eventTypes.isEmpty()) {
             errors.put("eventTypes", "Pick at least one event type");
-        } else if (!CUSTOM_CHOICES.containsAll(eventTypes)) {
-            errors.put("eventTypes", "Among " + CUSTOM_CHOICES);
+        } else if (!customChoices(store).containsAll(eventTypes)) {
+            errors.put("eventTypes", "Among " + customChoices(store));
         }
         if (minPlaces != null && (minPlaces < 1 || minPlaces > 200)) errors.put("minPlaces", "Must be between 1 and 200");
         if (tiers != null && (tiers.isEmpty() || !configuredTiers.containsAll(tiers))) {

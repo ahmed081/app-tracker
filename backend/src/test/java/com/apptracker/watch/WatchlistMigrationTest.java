@@ -39,18 +39,25 @@ class WatchlistMigrationTest {
                 long chart = id(s, """
                         INSERT INTO chart (country_code, genre_id, chart_type, depth, interval_minutes)
                         VALUES ('zz', 899001, 'TOP_FREE', 100, 720) RETURNING id""");
-                long app = id(s, "INSERT INTO app (apple_app_id, first_seen_at, last_seen_at) "
-                        + "VALUES ('test-999001', now(), now()) RETURNING id");
+                long app = id(s, "INSERT INTO app (apple_app_id, store_app_id, first_seen_at, last_seen_at) "
+                        + "VALUES ('test-999001', 'test-999001', now(), now()) RETURNING id");
+                long dev = id(s, "INSERT INTO developer (store, store_developer_id, name, first_seen_at) "
+                        + "VALUES ('play', 'Test Dev 999001', 'Test Dev', now()) RETURNING id");
 
                 long inChart = id(s, "INSERT INTO watch (kind, app_id, chart_id) VALUES ('APP', %d, %d) RETURNING id"
                         .formatted(app, chart));
                 id(s, "INSERT INTO watch (kind, app_id) VALUES ('APP', %d) RETURNING id".formatted(app));
                 id(s, "INSERT INTO watch (kind, chart_id) VALUES ('CHART', %d) RETURNING id".formatted(chart));
+                id(s, "INSERT INTO watch (kind, developer_id) VALUES ('DEVELOPER', %d) RETURNING id".formatted(dev));
                 s.execute("INSERT INTO alert_rule (watch_id) VALUES (%d)".formatted(inChart));
 
                 // The kind must match its target.
                 fails(c, s, "INSERT INTO watch (kind, app_id, chart_id) VALUES ('CHART', %d, %d)".formatted(app, chart), "23514");
                 fails(c, s, "INSERT INTO watch (kind) VALUES ('APP')", "23514");
+                fails(c, s, "INSERT INTO watch (kind, app_id, developer_id) VALUES ('DEVELOPER', %d, %d)".formatted(app, dev), "23514");
+                fails(c, s, "INSERT INTO watch (kind, app_id, developer_id) VALUES ('APP', %d, %d)".formatted(app, dev), "23514");
+                fails(c, s, "INSERT INTO watch (kind) VALUES ('OTHER')", "23514");
+                fails(c, s, "INSERT INTO watch (kind, developer_id) VALUES ('DEVELOPER', %d)".formatted(dev), "23505");
                 // One watch per target, NULL chart included (NULLS NOT DISTINCT).
                 fails(c, s, "INSERT INTO watch (kind, app_id) VALUES ('APP', %d)".formatted(app), "23505");
                 // Presets keep no custom settings.

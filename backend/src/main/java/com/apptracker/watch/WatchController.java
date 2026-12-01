@@ -48,14 +48,15 @@ public class WatchController {
     public List<Watch> status(@RequestParam(required = false) String appleAppId,
                               @RequestParam(required = false) String storeAppId,
                               @RequestParam(required = false) String chartKey,
+                              @RequestParam(required = false) String developerId,
                               @RequestParam(required = false) String store) {
         String appId = storeAppId != null ? storeAppId : appleAppId;
         String s = store != null ? Stores.of(store)
                 : appId != null && Stores.ofAppId(appId) != null ? Stores.ofAppId(appId) : Stores.APPLE;
-        return service.status(s, appId, chartKey);
+        return service.status(s, appId, chartKey, developerId);
     }
 
-    /** Follow an app (in one chart, or all its charts without chartKey) or a chart. Following again reactivates. */
+    /** Follow an app (in one chart, or all its charts without chartKey), a chart or a developer. Following again reactivates. */
     @PostMapping
     public Watch follow(@RequestBody FollowRequest body) {
         return service.follow(body);

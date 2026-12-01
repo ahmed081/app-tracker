@@ -12,6 +12,7 @@ const partPages = (): RouteObject[] => [
   { path: 'charts/:country/:genreId/:type', lazy: async () => ({ Component: (await import('@/pages/RankingPage')).RankingPage }) },
   { path: 'charts/:country/:genreId/:type/movers', lazy: async () => ({ Component: (await import('@/pages/MoversPage')).MoversPage }) },
   { path: 'apps/:appId', lazy: async () => ({ Component: (await import('@/pages/AppPage')).AppPage }) },
+  { path: 'alerts', lazy: async () => ({ Component: (await import('@/pages/AlertsPage')).AlertsPage }) },
   { path: 'watchlist', lazy: async () => ({ Component: (await import('@/pages/WatchlistPage')).WatchlistPage }) },
   { path: 'radar', lazy: async () => ({ Component: (await import('@/pages/RadarPage')).RadarPage }) },
   { path: 'developers/:developerId', lazy: async () => ({ Component: (await import('@/pages/DeveloperPage')).DeveloperPage }) },
@@ -33,7 +34,7 @@ const partPages = (): RouteObject[] => [
 ];
 
 // Addresses from before the two parts: they were all the App Store's.
-const LEGACY = ['charts/*', 'apps/*', 'watchlist', 'radar', 'search', 'settings', 'settings/*'];
+const LEGACY = ['charts/*', 'apps/*', 'watchlist', 'alerts', 'radar', 'search', 'settings', 'settings/*'];
 
 export const router = createBrowserRouter([
   {

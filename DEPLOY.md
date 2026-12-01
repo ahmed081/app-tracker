@@ -190,6 +190,8 @@ psql "$DB" -v ON_ERROR_STOP=1 -f collector/db/play.sql -f collector/db/play_extr
 psql "$DB" -v ON_ERROR_STOP=1 -f backend/db/watchlist.sql
 ```
 
+**Existing database, before deploying alerts** (milestone 9 step 2): run `backend/db/watchlist.sql` **again**, then deploy backend and frontend together. The new run adds the `DEVELOPER` watch kind (a `developer_id` column and new checks); it changes no existing row. Alerts are computed at read time: nothing else is stored but each store's "last seen" time (`setting` keys `alerts_seen_at.apple` and `alerts_seen_at.play`).
+
 **Existing database, before deploying the Radar** (milestone 10): run `backend/db/radar.sql` once as the owner, after `management.sql`. It is safe to run again: it creates the themes and dismissals tables, adds the seed themes it does not find, and grants `app_backend` its rights only when that role exists (a database with a single owner login needs none). Without it, the Radar page fails; the rest of the site keeps working.
 
 ```bash

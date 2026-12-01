@@ -13,7 +13,7 @@ import { useResource } from '@/features/remote/useResource';
 import { flag, useFormat } from '@/i18n/format';
 import { RankHistoryChart, type ListingMark, type VersionMark } from '@/components/charts/RankHistoryChart';
 import { EventList } from '@/components/app/EventList';
-import { FollowMenu } from '@/components/app/FollowButton';
+import { FollowButton, FollowMenu } from '@/components/app/FollowButton';
 import { DeveloperName, PlayAppPanels, PlayRanks, PlayStatusLine, usePlayListingMarkers } from '@/components/play/PlayAppPanels';
 import { Freshness } from '@/components/app/Freshness';
 import { AppIcon } from '@/components/ui/AppIcon';
@@ -141,7 +141,10 @@ function IdentityHeader({ app, listing, name, perf, chart }: {
           <div className="min-w-0">
             <h1 className="text-[24px] font-semibold leading-tight tracking-tight text-ink">{name}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-ink-2">
-              <DeveloperName app={app} name={listing?.developer ?? app.developer} />
+              <span className="inline-flex items-center gap-0.5">
+                <DeveloperName app={app} name={listing?.developer ?? app.developer} />
+                <DeveloperFollow app={app} name={listing?.developer ?? app.developer} />
+              </span>
               {listing?.rating != null && (
                 <span className="inline-flex items-center gap-1 tnum">
                   <Star aria-hidden className="size-3.5 fill-current text-ink-3" />
@@ -196,6 +199,13 @@ function IdentityHeader({ app, listing, name, perf, chart }: {
       </div>
     </header>
   );
+}
+
+/** Follow the developer (Milestone 9): Apple's developer id, or the developer's name on Google Play. */
+function DeveloperFollow({ app, name }: { app: AppResponse; name: string | null }) {
+  const developerId = app.store === 'apple' ? app.developerAppleId : name;
+  if (!developerId) return null;
+  return <FollowButton target={{ kind: 'DEVELOPER', developerId, store: app.store }} name={name ?? developerId} className="-my-1" />;
 }
 
 function ChartChip({ perf, charts, selected, onSelect }: { perf: ChartPerformance; charts: Chart[]; selected: boolean; onSelect: () => void }) {

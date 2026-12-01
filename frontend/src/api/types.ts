@@ -8,7 +8,11 @@ export type Badge = 'NUMBER_ONE' | 'TOP_5' | 'TOP_10' | 'NEW_ENTRY' | 'RE_ENTRY'
 export type EventType =
   | 'REACHED_NUMBER_ONE' | 'LOST_NUMBER_ONE' | 'ENTERED_TOP_N' | 'LEFT_TOP_N'
   | 'NEW_ENTRY' | 'RE_ENTRY' | 'LEFT_CHART' | 'NEW_BEST' | 'BIG_MOVE'
-  | 'RISING_STARTED' | 'RISING_ENDED' | 'MOVED_UP' | 'MOVED_DOWN' | 'FIRST_OBSERVED';
+  | 'RISING_STARTED' | 'RISING_ENDED' | 'MOVED_UP' | 'MOVED_DOWN' | 'FIRST_OBSERVED'
+  // Alerts only (Milestone 9): not chart events.
+  | 'NEW_VERSION' | 'DEV_NEW_APP' | 'DEV_TOP_ENTRY'
+  // Google Play app events (Milestone 11.1), alerts only.
+  | 'LAUNCHED' | 'PREREGISTER_OPENED' | 'INSTALLS_MILESTONE';
 
 export interface Chart {
   key: string;                 // e.g. "ph/7006/top-free"

@@ -8,6 +8,7 @@ import { useChartSelection } from '@/features/charts/useChartSelection';
 import { useStorePaths } from '@/features/store/useStore';
 import { cn } from '@/components/ui/cn';
 import { AdminKeyDialog } from './AdminKeyDialog';
+import { AlertBell } from '@/components/alerts/AlertBell';
 import { StoreSwitch } from './StoreSwitch';
 
 const NEXT_THEME: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'system' };
@@ -64,6 +65,7 @@ export function AppShell() {
             </div>
           </form>
           <div className="ms-auto flex items-center gap-1 sm:ms-0">
+            <AlertBell />
             <button type="button" onClick={() => dispatch(preferencesActions.languageChanged(language === 'ar' ? 'en' : 'ar'))}
               className="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
               lang={language === 'ar' ? 'en' : 'ar'} aria-label={t('settings.switchLanguage')}>

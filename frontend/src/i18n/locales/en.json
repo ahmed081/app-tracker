@@ -125,7 +125,12 @@
     "FIRST_OBSERVED": "{{app}} first seen at #{{to}}",
     "ENTERED_TOP_N_NEW": "{{app}} entered the Top {{tier}} at #{{to}}",
     "LEFT_TOP_N_OUT": "{{app}} left the Top {{tier}} and the chart (was #{{from}})",
-    "LOST_NUMBER_ONE_OUT": "{{app}} lost #1 and left the chart"
+    "LOST_NUMBER_ONE_OUT": "{{app}} lost #1 and left the chart",
+    "NEW_VERSION": "{{app}} released version {{value}}",
+    "LAUNCHED": "{{app}} launched",
+    "PREREGISTER_OPENED": "{{app}} opened pre-registration",
+    "INSTALLS_MILESTONE": "{{app}} reached {{value}} installs",
+    "DEV_NEW_APP": "New app from the developer: {{app}}"
   },
   "events": {
     "afterGap": "after a gap in the data",
@@ -143,7 +148,9 @@
     "menuAllCharts": "In all its charts",
     "menuHint": "The watchlist is shared by everyone who uses this site.",
     "menuLabel": "Follow options",
-    "menuThisChart": "In this chart ({{chart}})"
+    "menuThisChart": "In this chart ({{chart}})",
+    "developer": "Follow the developer {{developer}}",
+    "developerHint": "Alerts on the developer's new apps, top-tier entries and launches"
   },
   "freshness": {
     "delayed": "Data delayed: last update {{when}}",
@@ -754,7 +761,11 @@
     "since": "since {{when}}",
     "subtitle": "The apps and charts you follow. This list is shared by everyone who uses this site.",
     "title": "My watchlist",
-    "unfollow": "Unfollow"
+    "unfollow": "Unfollow",
+    "developersTitle": "Followed developers",
+    "developer": "Developer",
+    "bestRank": "Best rank now",
+    "newestApp": "Newest app"
   },
   "window": {
     "label": "Period",
@@ -1021,6 +1032,76 @@
       "released_n_other": "{{count}} released",
       "prereg_n_one": "{{count}} pre-registration",
       "prereg_n_other": "{{count}} pre-registrations"
+    }
+  },
+  "alerts": {
+    "title": "Alerts",
+    "subtitle": "Moves of what you follow, newest first.",
+    "seenAt": "Last marked as seen {{when}}.",
+    "neverSeen": "Never marked as seen: the bell counts the last 7 days.",
+    "bell_one": "Alerts: {{count}} unread",
+    "bell_other": "Alerts: {{count}} unread",
+    "markSeen_one": "Mark {{count}} as seen",
+    "markSeen_other": "Mark all {{count}} as seen",
+    "chart": "Chart",
+    "type": "Alert type",
+    "allTypes": "All types",
+    "loadMore": "Load more",
+    "new": "New",
+    "empty": "No alerts in this period. Follow apps, charts or developers to get alerts.",
+    "toWatchlist": "Open my watchlist",
+    "today": "Today {{time}}",
+    "yesterday": "Yesterday {{time}}",
+    "onDay": "{{date}} {{time}}",
+    "via": {
+      "APP": "Followed app",
+      "CHART": "Followed chart",
+      "DEVELOPER": "Followed developer {{developer}}"
+    }
+  },
+  "rules": {
+    "title": "Alert rule",
+    "edit": "Change the alert rule of {{app}}",
+    "editLabel": "Alert rule of {{app}}: {{preset}}. Change it",
+    "preset": "Rule",
+    "types": "Alert on",
+    "minPlaces": "Smallest move (places)",
+    "minPlacesHint": "For big moves and moves up or down, {{min}} to {{max}}.",
+    "tiers": "Top tiers",
+    "tier": "Top {{n}}",
+    "save": "Save rule",
+    "saveError": "The rule could not be saved. Try again.",
+    "preview_one": "With this rule you would have had {{count}} alert in the last 7 days.",
+    "preview_other": "With this rule you would have had {{count}} alerts in the last 7 days.",
+    "previewInvalid": "Fix the rule to see a preview.",
+    "previewError": "The preview is not available right now.",
+    "presetHint": {
+      "IMPORTANT": "The big moments only:",
+      "ALL": "Every notable move:"
+    },
+    "error": {
+      "pickOne": "Pick at least one alert type.",
+      "range": "Use a whole number from {{min}} to {{max}}.",
+      "tiers": "Pick at least one tier."
+    },
+    "type": {
+      "REACHED_NUMBER_ONE": "Reached #1",
+      "LOST_NUMBER_ONE": "Lost #1",
+      "ENTERED_TOP_N": "Entered a top tier",
+      "LEFT_TOP_N": "Left a top tier",
+      "LEFT_CHART": "Left the chart",
+      "BIG_MOVE": "Big move",
+      "RISING_STARTED": "Started rising",
+      "NEW_ENTRY": "New in the chart",
+      "RE_ENTRY": "Back in the chart",
+      "NEW_VERSION": "New version",
+      "MOVED_UP": "Moved up",
+      "MOVED_DOWN": "Moved down",
+      "LAUNCHED": "Launched",
+      "PREREGISTER_OPENED": "Pre-registration opened",
+      "INSTALLS_MILESTONE": "Installs milestone",
+      "DEV_NEW_APP": "Developer's new app",
+      "DEV_TOP_ENTRY": "Developer's app in the top tier"
     }
   }
 }

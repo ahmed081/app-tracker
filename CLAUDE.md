@@ -175,7 +175,7 @@ With `backend/db/management.sql`, `app_backend` can also:
 - `.env.example` ships with the key empty. Before the VPS is public, the owner should set it.
 
 **Tests:**
-- `EventEngineTest`, `LookupParserTest`, `PlayDetailsParserTest`, `StoresTest`, `ApiHelpersTest`, `EventRulesTest`, the Radar, watch, Play extras and Play app page tests: 107 tests (`mvn test`). The two migration tests run only with `TEST_JDBC_URL`.
+- `EventEngineTest`, `LookupParserTest`, `PlayDetailsParserTest`, `StoresTest`, `ApiHelpersTest`, `EventRulesTest`, the Radar, watch, alert (`AlertMatcherTest`), Play extras and Play app page tests: 116 tests (`mvn test`). The two migration tests run only with `TEST_JDBC_URL`.
 - The owner's rule: **keep tests light. Unit tests and migration tests only.** H2 is only an option for migration tests; the app itself uses PostgreSQL.
 
 ## 6. Collector (`collector/`)
@@ -225,7 +225,7 @@ With `backend/db/management.sql`, `app_backend` can also:
 - `components/`:
     - `ui/`: Panel, SegmentedControl, Select, Switch, Button, Field/TextInput/ToggleChip, Notice, States, RankDelta, badges.
     - `app/`, `charts/` and `layout/`.
-- `pages/`: Overview, Ranking, Movers, App, Search, Watchlist, Radar (tabs Radar and Themes; components in `components/radar/`, rules in `domain/radar.ts`), NotFound, and `settings/` (Countries, Tracking, Rules, Status, plus the layout).
+- `pages/`: Overview, Ranking, Movers, App, Search, Watchlist, Alerts (M9: `components/alerts/` AlertBell, AlertList, RuleEditor; rules in `domain/alerts.ts`), Radar (tabs Radar and Themes; components in `components/radar/`, rules in `domain/radar.ts`), NotFound, and `settings/` (Countries, Tracking, Rules, Status, plus the layout).
     - Settings → Tracking lists each category once (`domain/manage.ts → groupCategories`), with search, an on/off filter and an "Add category" form that searches Apple's genre list.
 
 **Conventions:**
@@ -249,7 +249,7 @@ With `backend/db/management.sql`, `app_backend` can also:
 
 **Google Play app page (M11.2):** `domain/playAppPage.ts`; in `components/play/`: `GlanceBar`, `RankMatrix`, `LaunchStatus`, `CompareTable`, `ReviewInsights`, `ListingTimeline`, `DeveloperGames`; `pages/DeveloperPage.tsx` (`/google-play/developers/:developerId`). `PlayAppPanels.tsx` is the only place the app page branches: `PlayStatusLine` (glance bar), `PlayRanks`, `DeveloperName` (link to the developer page), `usePlayListingMarkers` (title and icon changes on the ranking graph, which also shows release notes on Play). The App Store app page renders and requests none of it (tested).
 
-**Tests:** 78 tests (`npm test`); type-check and build with `npm run build`.
+**Tests:** 85 tests (`npm test`); type-check and build with `npm run build`.
 
 ## 8. Run it
 
@@ -312,7 +312,8 @@ The earlier work was done in a sandbox that could not reach Apple or Maven Centr
     - Consider generating the frontend types from the OpenAPI spec (`/v3/api-docs`).
     - Decide how long to keep `raw_reading` bodies.
     - Update the functional and architecture documents to match the implementation. They predate the Node collector, the three statuses, the in-backend Lookup and Redux.
-8. **Milestone 9: Watchlist and Alert rules.** Approved, not started. The spec is the section **"Milestone 9"** at the end of this file.
+8. **Milestone 9: Watchlist and Alert rules.** Built (step 1 earlier, step 2 on 2026-12-01). The spec is the section **"Milestone 9"** at the end of this file.
+    - Step 2 added: `AlertMatcher` (pure: presets, CUSTOM, chart big moments, developer watches, de-duplication, 3-hour cooldown), `/api/alerts` (list, count, seen, preview), `NEW_VERSION`, the Google Play app events as alert types (Play apps only), and a **DEVELOPER** watch kind (owner's request, M11.2 follow-up): `watchlist.sql` re-run adds `watch.developer_id`. "Last seen" is per store (`setting` keys `alerts_seen_at.apple` / `.play`). Frontend: bell, Alerts page, rule editor with live preview, developer Follow buttons (app page, developer page) and cards, both languages, fake API. Checked on a throwaway PostgreSQL 16 with the new jar; backend 116 tests, frontend 85. **Not yet run on the real database.** Deploy: re-run `watchlist.sql`, then backend and frontend together.
     - In scope: a shared watchlist, alert rules, and alerts shown in the app.
     - Out of scope: accounts, email, Telegram.
     - The M9 section mentions "Migration `V4__watchlist.sql` (Flyway)". There is no Flyway (section 3): write that schema as `backend/db/watchlist.sql`, applied by hand like `management.sql`.
@@ -327,10 +328,10 @@ The earlier work was done in a sandbox that could not reach Apple or Maven Centr
 11. **Milestone 11.1: Google Play extras.** The spec is `M11_1_PLAY_EXTRAS.md` (requested 2026-12-01). Google Play part only; the App Store side stays unchanged.
     - Step 0 (verify) done 2026-12-01: `play:check --details` (saves raw responses to the git-ignored `collector/play-check/`; they contain personal data). Results and owner decisions are in the spec's §0: Editors' Choice dropped (not in the library), launches never detected from `released`, reviews are an English sample.
     - Steps 2–5 built (2026-12-01), all extras at once on the owner's request: `collector/db/play_extras.sql`, the collector's extras jobs, the backend `play` package (endpoints, job, Play events, four Play Radar reasons), and the Google Play part's frontend (app page panels, Upcoming page, Settings → Play extras, Status usage, both languages, fake API). Checked on a throwaway PostgreSQL 16: 9 simulated days collected through the real collector with a fake library, the new jar started under real Spring Boot and processed every raw row without error, every `/api/play` endpoint answered, a pre-registration → launch was detected. Collector 42 tests, backend 97, frontend 71; screens viewed against the fake API. **Not yet run on the real database or against live Google Play with the extras on.** Deploy: `play_extras.sql` first, then collector, backend and frontend together (DEPLOY.md section 8); every extra starts off.
-    - Still open: pre-registration package names from the owner (to verify `preregister` live), and a second `--save play-check` run on another day (does `maxInstalls` change daily). One `lang=tl` reviews call decides whether Tagalog becomes an option. Play events are not alert types yet: add them when M9 step 2 (alerts) is built.
+    - Still open: pre-registration package names from the owner (to verify `preregister` live), and a second `--save play-check` run on another day (does `maxInstalls` change daily). One `lang=tl` reviews call decides whether Tagalog becomes an option. Play events are alert types since M9 step 2.
 12. **Milestone 11.2: Google Play app page.** The spec is `M11_2_PLAY_APP_PAGE.md`. Built (2026-12-01), all steps at once on the owner's request: `collector/db/play_app_page.sql`, the backend app page and developer endpoints (listing changes detected while processing details), and the Google Play part's app page panels and developer page in both languages, with the fake API. Checked on a throwaway PostgreSQL 16 (every new endpoint answered; a title and icon change and a launch day rank were detected) and against the fake API in a headless browser. Collector 43 tests, backend 107, frontend 78. **Not yet run on the real database.** Deploy: `play_app_page.sql` first, then backend and frontend together (DEPLOY.md section 8).
     - Editors' Choice is left out (not in Google Play's data).
-    - Follow-ups: developer-name links to the developer page from search, Radar and watchlist rows (they use the shared `AppLabel`; needs a Play-only variant); a "follow a developer" button (possible later addition, M9).
+    - Follow-ups: developer-name links to the developer page from search, Radar and watchlist rows (they use the shared `AppLabel`; needs a Play-only variant); following a developer is built (M9 step 2).
 
 ## 11. Working agreements with the owner
 

@@ -18,6 +18,7 @@ import com.apptracker.watch.WatchModel.Watch;
 import com.apptracker.watch.WatchModel.WatchUpdate;
 import com.apptracker.watch.WatchModel.WatchedApp;
 import com.apptracker.watch.WatchModel.WatchedChart;
+import com.apptracker.watch.WatchModel.WatchedDeveloper;
 import com.apptracker.watch.WatchModel.WatchlistResponse;
 import com.apptracker.watch.WatchRepository.WatchRow;
 import org.springframework.stereotype.Service;
@@ -53,11 +54,16 @@ public class WatchService {
 
     // --------------------------------------------------------------- watches
 
-    /** Active watches, optionally only those covering an app and/or a chart (for Follow buttons). */
+    /** Active watches, optionally only those covering an app, a chart and/or a developer (for Follow buttons). */
     public List<Watch> status(String store, String storeAppId, String chartKey) {
+        return status(store, storeAppId, chartKey, null);
+    }
+
+    public List<Watch> status(String store, String storeAppId, String chartKey, String developerId) {
         return repo.watches(true, store).stream().map(WatchRow::watch)
                 .filter(w -> storeAppId == null || storeAppId.equals(w.storeAppId()))
                 .filter(w -> chartKey == null || w.chartKey() == null || chartKey.equals(w.chartKey()))
+                .filter(w -> developerId == null || developerId.equals(w.developerId()))
                 .toList();
     }
 
@@ -67,7 +73,24 @@ public class WatchService {
         String kind = in.kind();
         Long appId = null;
         Long chartId = null;
-        if (!WatchModel.APP.equals(kind) && !WatchModel.CHART.equals(kind)) errors.put("kind", "APP or CHART");
+        Long developerId = null;
+        if (!WatchModel.APP.equals(kind) && !WatchModel.CHART.equals(kind) && !WatchModel.DEVELOPER.equals(kind)) {
+            errors.put("kind", "APP, CHART or DEVELOPER");
+        }
+        if (WatchModel.DEVELOPER.equals(kind)) {
+            if (in.appId() != null) errors.put(in.storeAppId() != null ? "storeAppId" : "appleAppId", "A developer watch follows no app");
+            if (in.chartKey() != null) errors.put("chartKey", "A developer watch follows no chart");
+            String store = in.store() == null || in.store().isBlank() ? Stores.APPLE : in.store().trim();
+            if (!Stores.APPLE.equals(store) && !Stores.PLAY.equals(store)) errors.put("store", "apple or play");
+            if (in.developerId() == null || in.developerId().isBlank()) errors.put("developerId", "Required");
+            else if (!errors.containsKey("store")) {
+                developerId = repo.developerId(store, in.developerId().trim()).orElse(null);
+                if (developerId == null) errors.put("developerId", "Unknown developer " + in.developerId());
+            }
+            if (!errors.isEmpty()) throw new ValidationException(errors);
+            return repo.watch(repo.follow(kind, null, null, developerId)).orElseThrow().watch();
+        }
+        if (in.developerId() != null) errors.put("developerId", "Only a developer watch follows a developer");
         String field = in.storeAppId() != null ? "storeAppId" : "appleAppId";
         String appStore = Stores.ofAppId(in.appId());
         if (WatchModel.APP.equals(kind)) {
@@ -89,7 +112,7 @@ public class WatchService {
             }
         }
         if (!errors.isEmpty()) throw new ValidationException(errors);
-        return repo.watch(repo.follow(kind, appId, chartId)).orElseThrow().watch();
+        return repo.watch(repo.follow(kind, appId, chartId, null)).orElseThrow().watch();
     }
 
     /** Switches a watch on or off, and/or changes its alert rule. */
@@ -100,7 +123,10 @@ public class WatchService {
             if (WatchModel.CHART.equals(row.watch().kind())) {
                 throw new ValidationException("rule", "A chart watch alerts on its big moments; its rule cannot change");
             }
-            Map<String, String> errors = in.rule().validate(rules.current(row.watch().store()).tiers());
+            if (WatchModel.DEVELOPER.equals(row.watch().kind())) {
+                throw new ValidationException("rule", "A developer watch alerts on its fixed events; its rule cannot change");
+            }
+            Map<String, String> errors = in.rule().validate(rules.current(row.watch().store()).tiers(), row.watch().store());
             if (!errors.isEmpty()) throw new ValidationException(errors);
             repo.saveRule(id, in.rule().normalized());
         }
@@ -123,8 +149,13 @@ public class WatchService {
 
         List<WatchedApp> apps = new ArrayList<>();
         List<WatchedChart> charts = new ArrayList<>();
+        List<WatchedDeveloper> developers = new ArrayList<>();
         for (WatchRow row : watches) {
             Watch w = row.watch();
+            if (WatchModel.DEVELOPER.equals(w.kind())) {
+                developers.add(watchedDeveloper(w, row.developerId()));
+                continue;
+            }
             if (WatchModel.CHART.equals(w.kind())) {
                 view.apply(w.chartKey()).ifPresent(v -> charts.add(watchedChart(w, v)));
                 continue;
@@ -142,7 +173,22 @@ public class WatchService {
                 .thenComparing(a -> a.app() == null ? "" : a.app().name()));
         Instant asOf = views.values().stream().flatMap(Optional::stream).map(v -> v.now() == null ? null : v.now().slot())
                 .filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(null);
-        return new WatchlistResponse(window.label(), asOf, apps, charts);
+        return new WatchlistResponse(window.label(), asOf, apps, charts, developers);
+    }
+
+    private WatchedDeveloper watchedDeveloper(Watch w, long developerId) {
+        WatchRepository.DeveloperStats s = repo.developerStats(developerId);
+        WatchModel.BestRank best = null;
+        if (s.bestApp() != null) {
+            String country = s.bestChart().substring(0, s.bestChart().indexOf('/'));
+            best = new WatchModel.BestRank(s.bestChart(), s.bestRank(), query.cards(country, List.of(s.bestApp())).get(s.bestApp()));
+        }
+        WatchModel.NewestApp newest = null;
+        if (s.newestApp() != null) {
+            AppCard card = query.cards(repo.homeCountry(s.newestApp()), List.of(s.newestApp())).get(s.newestApp());
+            newest = new WatchModel.NewestApp(card, s.newestSeenAt());
+        }
+        return new WatchedDeveloper(w.id(), w.developerId(), w.developer(), w.store(), s.games(), s.inCharts(), best, newest);
     }
 
     private Optional<ChartView> chartView(String key, TimeWindow window) {

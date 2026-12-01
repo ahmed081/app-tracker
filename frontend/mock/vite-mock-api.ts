@@ -47,7 +47,7 @@ function handle(url: URL, method = 'GET', requestBody: Json = {}): { status: num
 function handleApple(p: string, qs: URLSearchParams, method: string, body: Json, store: Store): { status: number; body: unknown } {
   const notFound = (detail: string) => ({ status: 404, body: { status: 404, detail } });
 
-  if (p === '/api/watch' || p.startsWith('/api/watch/')) return handleWatch(p, method, body, qs, load, store);
+  if (p === '/api/watch' || p.startsWith('/api/watch/') || p.startsWith('/api/alerts')) return handleWatch(p, method, body, qs, load, store);
   if (p === '/api/radar' || p.startsWith('/api/radar/')) return handleRadar(p, method, body, qs, load, store);
 
   if (p === '/api/charts') return { status: 200, body: load('charts.json') };

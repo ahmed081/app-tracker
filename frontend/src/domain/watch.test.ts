@@ -5,7 +5,7 @@ import { coveredByAllCharts, filterWatchlist, followRequest, lineTarget, ownWatc
 
 const watch = (over: Partial<Watch>): Watch => ({
   id: 1, kind: 'APP', appleAppId: '42', storeAppId: '42', store: 'apple', chartKey: null, active: true,
-  rule: { preset: 'IMPORTANT', eventTypes: null, minPlaces: null, tiers: null }, createdAt: '', updatedAt: '', ...over,
+  rule: { preset: 'IMPORTANT', eventTypes: null, minPlaces: null, tiers: null }, createdAt: '', updatedAt: '', developerId: null, developer: null, ...over,
 });
 const line = (over: Partial<WatchedApp>): WatchedApp => ({
   watchId: 1, allCharts: false, rule: { preset: 'IMPORTANT', eventTypes: null, minPlaces: null, tiers: null },
@@ -47,7 +47,7 @@ describe('follow buttons', () => {
 describe('watchlist page', () => {
   const chart = { key: CARD } as Chart;
   const data: WatchlistResponse = {
-    window: '24h', asOf: null,
+    window: '24h', asOf: null, developers: [],
     apps: [line({ chart: CASINO }), line({ watchId: 2, allCharts: true, chart: CARD }), line({ watchId: 3, allCharts: true, chart: null })],
     charts: [{ watchId: 4, chart, numberOne: null, lastKeyMove: null }],
   };

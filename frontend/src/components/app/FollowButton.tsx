@@ -56,8 +56,10 @@ export function FollowButton({ target, name, variant = 'icon', className }: {
   const { t } = useTranslation();
   const f = useFollow(target);
   const label = target.kind === 'CHART' ? t('follow.chart')
-    : target.chartKey ? t('follow.app', { app: name ?? '' }) : t('follow.appAllCharts', { app: name ?? '' });
-  const title = f.coveredByAll ? t('follow.coveredByAll') : target.kind === 'CHART' ? t('follow.chartHint') : label;
+    : target.kind === 'DEVELOPER' ? t('follow.developer', { developer: name ?? '' })
+      : target.chartKey ? t('follow.app', { app: name ?? '' }) : t('follow.appAllCharts', { app: name ?? '' });
+  const title = f.coveredByAll ? t('follow.coveredByAll') : target.kind === 'CHART' ? t('follow.chartHint')
+    : target.kind === 'DEVELOPER' ? t('follow.developerHint') : label;
   const on = f.followed || f.coveredByAll;
   const Icon = f.pending ? LoaderCircle : Star;
   return (

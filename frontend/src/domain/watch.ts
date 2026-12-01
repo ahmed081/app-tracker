@@ -1,6 +1,6 @@
 // Watchlist rules shared by the Follow buttons and the watchlist page.
 import type { FollowRequest, Watch, WatchedApp, WatchlistResponse } from '@/api/watchTypes';
-import { appIdOf } from './stores';
+import { appIdOf, type Store } from './stores';
 
 /**
  * What a Follow button follows: an app in one chart, an app in all its charts (no chartKey), or a chart.
@@ -8,21 +8,29 @@ import { appIdOf } from './stores';
  */
 export type FollowTarget =
   | { kind: 'APP'; storeAppId: string; chartKey?: string | null }
-  | { kind: 'CHART'; chartKey: string };
+  | { kind: 'CHART'; chartKey: string }
+  /** developerId: Apple's developer id, or the developer's name on Google Play. */
+  | { kind: 'DEVELOPER'; developerId: string; store: Store };
 
 export function followRequest(target: FollowTarget): FollowRequest {
   if (target.kind === 'CHART') return { kind: 'CHART', chartKey: target.chartKey };
+  if (target.kind === 'DEVELOPER') return { kind: 'DEVELOPER', developerId: target.developerId, store: target.store };
   return target.chartKey ? { kind: 'APP', storeAppId: target.storeAppId, chartKey: target.chartKey }
     : { kind: 'APP', storeAppId: target.storeAppId };
 }
 
 /** Stable id of a target, for its saving state. */
 export function targetId(target: FollowTarget): string {
+  if (target.kind === 'DEVELOPER') return `DEVELOPER:${target.store}:${target.developerId}`;
   return target.kind === 'CHART' ? `CHART:${target.chartKey}` : `APP:${target.storeAppId}:${target.chartKey ?? '*'}`;
 }
 
 /** The active watch of exactly this target, if any. */
 export function ownWatch(watches: readonly Watch[], target: FollowTarget): Watch | undefined {
+  if (target.kind === 'DEVELOPER') {
+    return watches.find((w) => w.active && w.kind === 'DEVELOPER' && w.store === target.store
+      && (w.developerId === target.developerId || w.developer === target.developerId));
+  }
   return watches.find((w) => w.active && w.kind === target.kind
     && (target.kind === 'CHART' || appIdOf(w) === target.storeAppId)
     && w.chartKey === (target.chartKey ?? null));
