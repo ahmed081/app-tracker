@@ -249,7 +249,7 @@ With `backend/db/management.sql`, `app_backend` can also:
 
 **Google Play app page (M11.2):** `domain/playAppPage.ts`; in `components/play/`: `GlanceBar`, `RankMatrix`, `LaunchStatus`, `CompareTable`, `ReviewInsights`, `ListingTimeline`, `DeveloperGames`; `pages/DeveloperPage.tsx` (`/google-play/developers/:developerId`). `PlayAppPanels.tsx` is the only place the app page branches: `PlayStatusLine` (glance bar), `PlayRanks`, `DeveloperName` (link to the developer page), `usePlayListingMarkers` (title and icon changes on the ranking graph, which also shows release notes on Play). The App Store app page renders and requests none of it (tested).
 
-**Tests:** 85 tests (`npm test`); type-check and build with `npm run build`.
+**Tests:** 88 tests (`npm test`); type-check and build with `npm run build`.
 
 ## 8. Run it
 
@@ -313,7 +313,7 @@ The earlier work was done in a sandbox that could not reach Apple or Maven Centr
     - Decide how long to keep `raw_reading` bodies.
     - Update the functional and architecture documents to match the implementation. They predate the Node collector, the three statuses, the in-backend Lookup and Redux.
 8. **Milestone 9: Watchlist and Alert rules.** Built (step 1 earlier, step 2 on 2026-12-01). The spec is the section **"Milestone 9"** at the end of this file.
-    - Step 2 added: `AlertMatcher` (pure: presets, CUSTOM, chart big moments, developer watches, de-duplication, 3-hour cooldown), `/api/alerts` (list, count, seen, preview), `NEW_VERSION`, the Google Play app events as alert types (Play apps only), and a **DEVELOPER** watch kind (owner's request, M11.2 follow-up): `watchlist.sql` re-run adds `watch.developer_id`. "Last seen" is per store (`setting` keys `alerts_seen_at.apple` / `.play`). Frontend: bell, Alerts page, rule editor with live preview, developer Follow buttons (app page, developer page) and cards, both languages, fake API. Checked on a throwaway PostgreSQL 16 with the new jar; backend 116 tests, frontend 85. **Not yet run on the real database.** Deploy: re-run `watchlist.sql`, then backend and frontend together.
+    - Step 2 added: `AlertMatcher` (pure: presets, CUSTOM, chart big moments, developer watches, de-duplication, 3-hour cooldown), `/api/alerts` (list, count, seen, preview), `NEW_VERSION`, the Google Play app events as alert types (Play apps only), and a **DEVELOPER** watch kind (owner's request, M11.2 follow-up): `watchlist.sql` re-run adds `watch.developer_id`. "Last seen" is per store (`setting` keys `alerts_seen_at.apple` / `.play`). Frontend: bell, Alerts page, rule editor with live preview, developer Follow buttons (app page, developer page) and cards, both languages, fake API. Checked on a throwaway PostgreSQL 16 with the new jar; backend 116 tests, frontend 88. **Not yet run on the real database.** Deploy: re-run `watchlist.sql`, then backend and frontend together.
     - In scope: a shared watchlist, alert rules, and alerts shown in the app.
     - Out of scope: accounts, email, Telegram.
     - The M9 section mentions "Migration `V4__watchlist.sql` (Flyway)". There is no Flyway (section 3): write that schema as `backend/db/watchlist.sql`, applied by hand like `management.sql`.
